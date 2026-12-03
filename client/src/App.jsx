@@ -16,25 +16,49 @@ import {
   Signup,
 } from "./pages";
 import { ThemeProvider } from "./context/ThemeContext";
+import { ToastContainer } from "react-toastify";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+import PublicRoute from "./components/auth/PublicRoute";
+
 const App = () => {
   return (
     <div>
       <ThemeProvider>
         <Routes>
+          {/* Open to Everyone */}
           <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
           <Route path="/get-started" element={<GetStarted />} />
-          <Route path="/customer/dashboard" element={<Dashboard />} />
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
-          <Route path="/seller/dashboard" element={<SellerDashboard />} />
-          <Route path="/customer/services" element={<BrowseServices />} />
-          <Route path="/customer/bookings" element={<MyBookings />} />
-          <Route path="/customer/messages" element={<Messages />} />
-          <Route path="/customer/reviews" element={<MyReviews />} />
-          <Route path="/customer/settings" element={<Settings />} />
+
+          {/* Guest Only Routes (Logged-in users yahan nahi ja sakte) */}
+          <Route element={<PublicRoute />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+          </Route>
+
+          {/* Admin Only Routes */}
+          <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          </Route>
+
+          {/* Provider / Seller Routes */}
+          <Route
+            element={<ProtectedRoute allowedRoles={["provider", "seller"]} />}
+          >
+            <Route path="/seller/dashboard" element={<SellerDashboard />} />
+          </Route>
+
+          {/* Customer Routes */}
+          <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
+            <Route path="/customer/dashboard" element={<Dashboard />} />
+            <Route path="/customer/services" element={<BrowseServices />} />
+            <Route path="/customer/bookings" element={<MyBookings />} />
+            <Route path="/customer/messages" element={<Messages />} />
+            <Route path="/customer/reviews" element={<MyReviews />} />
+            <Route path="/customer/settings" element={<Settings />} />
+          </Route>
         </Routes>
       </ThemeProvider>
+      <ToastContainer position="top-right" autoClose={3000} theme="colored" />
     </div>
   );
 };

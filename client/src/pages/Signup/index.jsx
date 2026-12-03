@@ -1,229 +1,293 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Field, PasswordField, GoogleButton, OrDivider, SubmitButton, Icon } from "../../components/auth/AuthParts.jsx";
+import { Link, useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import axios from "axios";
+import { toast } from "react-toastify";
+
 import AuthLayout from "../../components/auth/AuthLayout.jsx";
-
-const EMAIL_RE = /^\S+@\S+\.\S+$/;
-
-const ROLES = [
-  {
-    value: "customer",
-    title: "I need a service",
-    desc: "Book plumbers, electricians & more",
-    icon: (
-      <>
-        <path d="M3 11 12 3l9 8" />
-        <path d="M5 10v10h14V10" />
-      </>
-    ),
-  },
-  {
-    value: "provider",
-    title: "I’m a provider",
-    desc: "Get jobs and grow your earnings",
-    icon: (
-      <>
-        <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4 2.5-2.5Z" />
-      </>
-    ),
-  },
-];
-
-function strength(pw) {
-  let s = 0;
-  if (pw.length >= 8) s++;
-  if (/[A-Z]/.test(pw)) s++;
-  if (/\d/.test(pw)) s++;
-  if (/[^A-Za-z0-9]/.test(pw)) s++;
-  return s; // 0..4
-}
-const STRENGTH_LABEL = ["Too weak", "Weak", "Fair", "Good", "Strong"];
-const STRENGTH_COLOR = ["bg-slate-200", "bg-red-500", "bg-amber-500", "bg-brand-500", "bg-brand-600"];
+import {
+  Field,
+  PasswordField,
+  GoogleButton,
+  OrDivider,
+  SubmitButton,
+  Icon,
+} from "../../components/auth/AuthParts.jsx";
 
 export default function Signup() {
-  // /signup?role=provider se provider pehle se select ho jata hai
-  const initialRole = new URLSearchParams(window.location.search).get("role") === "provider" ? "provider" : "customer";
+  const navigate = useNavigate();
+  const [role, setRole] = useState("customer");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [password, setPassword] = useState("");
 
-  const [form, setForm] = useState({ role: initialRole, name: "", email: "", password: "", confirm: "", terms: false });
-  const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm();
 
-  const set = (key) => (e) =>
-    setForm({ ...form, [key]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+  const getPasswordStrength = (value) => {
+    let score = 0;
 
-  const score = strength(form.password);
+    if (value.length >= 8) score++;
+    if (/[A-Z]/.test(value)) score++;
+    if (/[a-z]/.test(value)) score++;
+    if (/[0-9]/.test(value)) score++;
+    if (/[^A-Za-z0-9]/.test(value)) score++;
 
-  const validate = () => {
-    const err = {};
-    if (form.name.trim().length < 3) err.name = "Enter your full name.";
-    if (!EMAIL_RE.test(form.email.trim())) err.email = "Enter a valid email address.";
-    if (form.password.length < 8) err.password = "Use at least 8 characters.";
-    if (form.confirm !== form.password) err.confirm = "Passwords do not match.";
-    if (!form.terms) err.terms = "Please accept the terms to continue.";
-    return err;
+    return score;
   };
 
-  const onSubmit = (e) => {
-    e.preventDefault();
-    const err = validate();
-    setErrors(err);
-    if (Object.keys(err).length) return;
+  const strength = getPasswordStrength(password);
 
-    setLoading(true);
-    // TODO: POST /api/auth/register { name, email, password, role }
-    // provider ho to success ke baad CNIC verification page par bhejo
-    console.log("signup", { name: form.name, email: form.email, role: form.role });
-    setTimeout(() => setLoading(false), 800);
+  const strengthLabel = [
+    "Very weak",
+    "Weak",
+    "Fair",
+    "Good",
+    "Strong",
+    "Very strong",
+  ][strength];
+
+  const onSubmit = async (data) => {
+    if (!acceptedTerms) {
+      toast.error("Please accept the Terms & Conditions.");
+      return;
+    }
+
+    try {
+      const API_URL =
+        import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+      const response = await axios.post(`${API_URL}/auth/signup`, {
+        name: data.name.trim(),
+        email: data.email.trim().toLowerCase(),
+        password: data.password,
+        role,
+      });
+
+      toast.success(response.data?.message || "Account created successfully!");
+
+      navigate("/login");
+    } catch (error) {
+      const status = error.response?.status;
+      const message =
+        error.response?.data?.message ||
+        "Something went wrong. Please try again.";
+
+      if (status === 409) {
+        setError("email", {
+          type: "server",
+          message: "This email is already registered.",
+        });
+      }
+
+      toast.error(message);
+    }
   };
 
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Join QuikService in less than a minute."
+      subtitle="Join QuikService and get started today."
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="font-bold text-brand-700 hover:underline">
-            Login
+          <Link
+            to="/login"
+            className="font-bold text-brand-600 hover:text-brand-700"
+          >
+            Sign in
           </Link>
         </>
       }
     >
-      {/* Role selector */}
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-ink-900">I want to join as</legend>
-        <div className="grid grid-cols-2 gap-3">
-          {ROLES.map((r) => {
-            const selected = form.role === r.value;
-            return (
-              <label
-                key={r.value}
-                className={`relative cursor-pointer rounded-2xl border-2 p-4 transition-all ${
-                  selected
-                    ? "border-brand-600 bg-brand-50 shadow-md shadow-brand-600/10"
-                    : "border-slate-200 bg-white hover:border-slate-300"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="role"
-                  value={r.value}
-                  checked={selected}
-                  onChange={set("role")}
-                  className="sr-only"
-                />
-                <span className={`grid h-10 w-10 place-items-center rounded-xl ${selected ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600"}`}>
-                  <Icon>{r.icon}</Icon>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+        {/* Account Type */}
+        <div>
+          <label className="mb-1.5 block text-xs font-bold text-ink-900">
+            I want to join as
+          </label>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setRole("customer")}
+              className={`flex items-center gap-2 rounded-xl border p-2.5 text-left transition ${
+                role === "customer"
+                  ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500"
+                  : "border-slate-200 hover:border-brand-300"
+              }`}
+            >
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-100 text-brand-700">
+                <Icon className="h-4 w-4">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </Icon>
+              </span>
+
+              <span>
+                <span className="block text-xs font-bold text-ink-900">
+                  Customer
                 </span>
-                <p className="mt-3 text-sm font-bold text-ink-900">{r.title}</p>
-                <p className="mt-0.5 text-xs leading-snug text-slate-500">{r.desc}</p>
-                {selected && (
-                  <span className="absolute right-3 top-3 grid h-5 w-5 place-items-center rounded-full bg-brand-600 text-white">
-                    <Icon className="h-3 w-3">
-                      <path d="m5 12 5 5 9-10" />
-                    </Icon>
-                  </span>
-                )}
-              </label>
-            );
-          })}
+                <span className="block text-[10px] text-slate-500">
+                  Need a service
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setRole("provider")}
+              className={`flex items-center gap-2 rounded-xl border p-2.5 text-left transition ${
+                role === "provider"
+                  ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500"
+                  : "border-slate-200 hover:border-brand-300"
+              }`}
+            >
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-100 text-amber-700">
+                <Icon className="h-4 w-4">
+                  <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" />
+                  <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01" />
+                </Icon>
+              </span>
+
+              <span>
+                <span className="block text-xs font-bold text-ink-900">
+                  Provider
+                </span>
+                <span className="block text-[10px] text-slate-500">
+                  Offer services
+                </span>
+              </span>
+            </button>
+          </div>
         </div>
-        {form.role === "provider" && (
-          <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200">
-            After signing up you’ll submit your CNIC and a verification document. You can accept jobs once an admin approves you.
-          </p>
-        )}
-      </fieldset>
 
-      <OrDivider />
-      <GoogleButton label="Sign up with Google" />
-      <OrDivider />
-
-      <form onSubmit={onSubmit} noValidate className="space-y-5">
+        {/* Full Name */}
         <Field
-          label="Full name"
-          id="name"
-          autoComplete="name"
-          placeholder="Ali Raza"
-          value={form.name}
-          onChange={set("name")}
-          error={errors.name}
-          icon={
-            <Icon>
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21a8 8 0 0 1 16 0" />
-            </Icon>
-          }
+          label="Full Name"
+          placeholder="Enter your full name"
+          error={errors.name?.message}
+          {...register("name", {
+            required: "Name is required",
+            minLength: {
+              value: 2,
+              message: "Name must be at least 2 characters",
+            },
+            maxLength: {
+              value: 60,
+              message: "Name cannot exceed 60 characters",
+            },
+          })}
         />
 
+        {/* Email */}
         <Field
-          label="Email"
-          id="email"
+          label="Email Address"
           type="email"
-          autoComplete="email"
           placeholder="you@example.com"
-          value={form.email}
-          onChange={set("email")}
-          error={errors.email}
-          icon={
-            <Icon>
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <path d="m3 7 9 6 9-6" />
-            </Icon>
-          }
+          error={errors.email?.message}
+          {...register("email", {
+            required: "Email is required",
+            pattern: {
+              value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+              message: "Enter a valid email address",
+            },
+          })}
         />
 
+        {/* Password */}
         <div>
           <PasswordField
             label="Password"
-            id="password"
-            autoComplete="new-password"
-            placeholder="At least 8 characters"
-            value={form.password}
-            onChange={set("password")}
-            error={errors.password}
+            placeholder="Create a strong password"
+            error={errors.password?.message}
+            {...register("password", {
+              required: "Password is required",
+              minLength: {
+                value: 8,
+                message: "Password must be at least 8 characters",
+              },
+              onChange: (e) => setPassword(e.target.value),
+            })}
           />
-          {form.password && (
-            <div className="mt-2">
-              <div className="flex gap-1.5">
-                {[1, 2, 3, 4].map((n) => (
-                  <span key={n} className={`h-1.5 flex-1 rounded-full transition-colors ${score >= n ? STRENGTH_COLOR[score] : "bg-slate-200"}`} />
+
+          {/* Password Strength */}
+          {password && (
+            <div className="mt-1.5">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-[10px] text-slate-500">
+                  Password strength
+                </span>
+                <span className="text-[10px] font-semibold text-slate-600">
+                  {strengthLabel}
+                </span>
+              </div>
+
+              <div className="flex gap-1">
+                {[1, 2, 3, 4, 5].map((item) => (
+                  <div
+                    key={item}
+                    className={`h-1 flex-1 rounded-full ${
+                      strength >= item
+                        ? strength <= 2
+                          ? "bg-red-500"
+                          : strength <= 3
+                            ? "bg-amber-500"
+                            : "bg-brand-500"
+                        : "bg-slate-200"
+                    }`}
+                  />
                 ))}
               </div>
-              <p className="mt-1 text-xs font-medium text-slate-500">
-                Strength: {STRENGTH_LABEL[score]} · use capitals, numbers and symbols
-              </p>
             </div>
           )}
         </div>
 
-        <PasswordField
-          label="Confirm password"
-          id="confirm"
-          autoComplete="new-password"
-          placeholder="Re-enter your password"
-          value={form.confirm}
-          onChange={set("confirm")}
-          error={errors.confirm}
-        />
-
+        {/* Terms */}
         <div>
-          <label className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-700">
+          <label className="flex cursor-pointer items-start gap-2 text-xs text-slate-600">
             <input
               type="checkbox"
-              checked={form.terms}
-              onChange={set("terms")}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-brand-600"
+              checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+              className="mt-0.5 h-3.5 w-3.5 accent-brand-600"
             />
+
             <span>
-              I agree to the <a href="#" className="font-semibold text-brand-700 hover:underline">Terms of Service</a> and{" "}
-              <a href="#" className="font-semibold text-brand-700 hover:underline">Privacy Policy</a>.
+              I agree to the{" "}
+              <Link
+                to="/terms"
+                className="font-semibold text-brand-600 hover:underline"
+              >
+                Terms & Conditions
+              </Link>{" "}
+              and{" "}
+              <Link
+                to="/privacy"
+                className="font-semibold text-brand-600 hover:underline"
+              >
+                Privacy Policy
+              </Link>
+              .
             </span>
           </label>
-          {errors.terms && <p className="mt-1.5 text-sm font-medium text-red-600">{errors.terms}</p>}
         </div>
 
-        <SubmitButton loading={loading}>{loading ? "Creating account..." : "Create account"}</SubmitButton>
+        {/* Submit */}
+        <SubmitButton
+          type="submit"
+          loading={isSubmitting}
+          disabled={isSubmitting}
+        >
+          Create Account
+        </SubmitButton>
+
+        <OrDivider />
+
+        <GoogleButton />
       </form>
     </AuthLayout>
   );

@@ -1,35 +1,105 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import axios from "axios";
+import Cookies from "js-cookie"; // 1. Import Cookies
+import { toast } from "react-toastify";
+
 import AuthLayout from "../../components/auth/AuthLayout.jsx";
-import { Field, PasswordField, GoogleButton, OrDivider, SubmitButton, Icon } from "../../components/auth/AuthParts.jsx";
+import {
+  Field,
+  PasswordField,
+  GoogleButton,
+  OrDivider,
+  SubmitButton,
+  Icon,
+} from "../../components/auth/AuthParts.jsx";
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
-export default function Login() {
-  const [form, setForm] = useState({ email: "", password: "", remember: true });
-  const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(false);
+const Login = () => {
+  const navigate = useNavigate();
 
-  const set = (key) => (e) =>
-    setForm({ ...form, [key]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    defaultValues: {
+      email: "",
+      password: "",
+      remember: true,
+    },
+  });
 
-  const validate = () => {
-    const err = {};
-    if (!EMAIL_RE.test(form.email.trim())) err.email = "Enter a valid email address.";
-    if (!form.password) err.password = "Enter your password.";
-    return err;
-  };
+  const onSubmit = async (data) => {
+    try {
+      const API_URL =
+        import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
-  const onSubmit = (e) => {
-    e.preventDefault();
-    const err = validate();
-    setErrors(err);
-    if (Object.keys(err).length) return;
+      const response = await axios.post(`${API_URL}/auth/login`, {
+        email: data.email.trim().toLowerCase(),
+        password: data.password,
+      });
 
-    setLoading(true);
-    // TODO: POST /api/auth/login  → token save karo → role ke mutabiq dashboard par bhejo
-    console.log("login", { email: form.email, remember: form.remember });
-    setTimeout(() => setLoading(false), 800);
+      const { token, user } = response.data;
+
+      if (!token || !user) {
+        throw new Error("Invalid login response from server.");
+      }
+
+      // 2. Token ko Cookie mein save karein
+      // Agar "Keep me logged in" checked hai to 7 din ke liye save karein, warna session cookie (browser band hone tak)
+      const cookieOptions = {
+        secure: window.location.protocol === "https:", // Production (HTTPS) mein secure
+        sameSite: "Strict",
+        ...(data.remember ? { expires: 7 } : {}),
+      };
+
+      Cookies.set("token", token, cookieOptions);
+
+      // User info ko localStorage/sessionStorage mein rakh sakte hain
+      const storage = data.remember ? localStorage : sessionStorage;
+      storage.setItem("user", JSON.stringify(user));
+
+      // Purane storage keys clean kar dein
+      localStorage.removeItem("token");
+      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("quikservice-token");
+      localStorage.removeItem("quikservice-token");
+
+      toast.success("Login successful!");
+
+      // Role-based redirect
+      switch (user.role) {
+        case "admin":
+          navigate("/admin/dashboard");
+          break;
+        case "provider":
+          navigate("/provider/dashboard");
+          break;
+        case "customer":
+          navigate("/customer/dashboard");
+          break;
+        default:
+          navigate("/");
+      }
+    } catch (error) {
+      const status = error.response?.status;
+      const message =
+        error.response?.data?.message ||
+        error.message ||
+        "Login failed. Please try again.";
+
+      if (status === 401) {
+        setError("password", {
+          type: "server",
+          message: "Invalid email or password.",
+        });
+      }
+
+      toast.error(message);
+    }
   };
 
   return (
@@ -39,7 +109,10 @@ export default function Login() {
       footer={
         <>
           New to QuikService?{" "}
-          <Link to="/signup" className="font-bold text-brand-700 hover:underline">
+          <Link
+            to="/signup"
+            className="font-bold text-brand-700 hover:underline"
+          >
             Create an account
           </Link>
         </>
@@ -48,16 +121,21 @@ export default function Login() {
       <GoogleButton label="Continue with Google" />
       <OrDivider />
 
-      <form onSubmit={onSubmit} noValidate className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3">
         <Field
           label="Email"
           id="email"
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
-          value={form.email}
-          onChange={set("email")}
-          error={errors.email}
+          error={errors.email?.message}
+          {...register("email", {
+            required: "Email is required.",
+            pattern: {
+              value: EMAIL_RE,
+              message: "Enter a valid email address.",
+            },
+          })}
           icon={
             <Icon>
               <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -71,28 +149,34 @@ export default function Login() {
           id="password"
           autoComplete="current-password"
           placeholder="Enter your password"
-          value={form.password}
-          onChange={set("password")}
-          error={errors.password}
+          error={errors.password?.message}
+          {...register("password", {
+            required: "Password is required.",
+          })}
           right={
-            <Link to="/forgot-password" className="text-sm font-semibold text-brand-700 hover:underline">
+            <Link
+              to="/forgot-password"
+              className="text-xs font-semibold text-brand-700 hover:underline"
+            >
               Forgot password?
             </Link>
           }
         />
 
-        <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700">
+        <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
           <input
             type="checkbox"
-            checked={form.remember}
-            onChange={set("remember")}
             className="h-4 w-4 rounded border-slate-300 accent-brand-600"
+            {...register("remember")}
           />
           Keep me logged in
         </label>
 
-        <SubmitButton loading={loading}>{loading ? "Logging in..." : "Login"}</SubmitButton>
+        <SubmitButton loading={isSubmitting} disabled={isSubmitting}>
+          {isSubmitting ? "Logging in..." : "Login"}
+        </SubmitButton>
       </form>
     </AuthLayout>
   );
-}
+};
+export default Login;

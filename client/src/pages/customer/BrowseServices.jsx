@@ -1,5 +1,8 @@
-
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import Cookies from "js-cookie";
+import { toast } from "react-toastify";
 import {
   Search,
   SlidersHorizontal,
@@ -17,178 +20,93 @@ import {
   RotateCcw,
   ChevronDown,
   ShieldCheck,
+  Layers,
 } from "lucide-react";
 
 import CustomerLayout from "../../components/customer/CustomerLayout";
 
-const SERVICES = [
-  {
-    id: 1,
-    title: "Professional Home Cleaning",
-    category: "Cleaning",
-    provider: "CleanPro Services",
-    rating: 4.9,
-    reviews: 124,
-    price: 2500,
-    location: "Karachi",
-    image:
-      "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=900",
-    description:
-      "Complete home cleaning with professional equipment and experienced staff.",
-    featured: true,
-    verified: true,
-  },
-  {
-    id: 2,
-    title: "Electrical Repair & Installation",
-    category: "Electrical",
-    provider: "Ali Electric Works",
-    rating: 4.8,
-    reviews: 98,
-    price: 1800,
-    location: "Karachi",
-    image:
-      "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=900",
-    description:
-      "Safe electrical repairs, wiring and installation by skilled electricians.",
-    featured: false,
-    verified: true,
-  },
-  {
-    id: 3,
-    title: "Expert Plumbing Services",
-    category: "Plumbing",
-    provider: "QuickFix Plumbing",
-    rating: 4.9,
-    reviews: 87,
-    price: 1500,
-    location: "Karachi",
-    image:
-      "https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=900",
-    description:
-      "Reliable plumbing solutions for leakage, pipe fitting and bathroom repairs.",
-    featured: true,
-    verified: true,
-  },
-  {
-    id: 4,
-    title: "Interior & Exterior Painting",
-    category: "Painting",
-    provider: "ColorCraft",
-    rating: 4.7,
-    reviews: 65,
-    price: 4500,
-    location: "Karachi",
-    image:
-      "https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=900",
-    description:
-      "Give your home a fresh look with quality painting and finishing.",
-    featured: false,
-    verified: true,
-  },
-  {
-    id: 5,
-    title: "AC Repair & Maintenance",
-    category: "Repair",
-    provider: "CoolTech Solutions",
-    rating: 4.8,
-    reviews: 112,
-    price: 2000,
-    location: "Karachi",
-    image:
-      "https://images.unsplash.com/photo-1631545806609-4b6d1b3c4c5b?w=900",
-    description:
-      "Professional AC servicing, maintenance and troubleshooting.",
-    featured: true,
-    verified: true,
-  },
-  {
-    id: 6,
-    title: "Furniture & Wood Repair",
-    category: "Repair",
-    provider: "WoodWorks Studio",
-    rating: 4.6,
-    reviews: 53,
-    price: 2200,
-    location: "Karachi",
-    image:
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900",
-    description:
-      "Furniture repair, wood polishing and custom carpentry services.",
-    featured: false,
-    verified: false,
-  },
-  {
-    id: 7,
-    title: "Deep Kitchen Cleaning",
-    category: "Cleaning",
-    provider: "Sparkle Home Care",
-    rating: 4.9,
-    reviews: 76,
-    price: 3000,
-    location: "Karachi",
-    image:
-      "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=900",
-    description:
-      "Detailed kitchen cleaning including cabinets, counters and appliances.",
-    featured: false,
-    verified: true,
-  },
-  {
-    id: 8,
-    title: "Home Wiring & Lighting",
-    category: "Electrical",
-    provider: "PowerFix Electricians",
-    rating: 4.7,
-    reviews: 42,
-    price: 2800,
-    location: "Karachi",
-    image:
-      "https://images.unsplash.com/photo-1621905251918-48416bd8575a?w=900",
-    description:
-      "Professional lighting installation and home electrical wiring.",
-    featured: false,
-    verified: true,
-  },
-  {
-    id: 9,
-    title: "Bathroom Plumbing Repair",
-    category: "Plumbing",
-    provider: "Master Plumbing",
-    rating: 4.8,
-    reviews: 91,
-    price: 1700,
-    location: "Karachi",
-    image:
-      "https://images.unsplash.com/photo-1620626011761-996317b8d101?w=900",
-    description:
-      "Bathroom fittings, drainage and water leakage repair services.",
-    featured: false,
-    verified: true,
-  },
-];
+const API_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
-const CATEGORIES = [
-  { name: "All Services", icon: Sparkles, value: "All" },
-  { name: "Cleaning", icon: SprayCan, value: "Cleaning" },
-  { name: "Repair", icon: Wrench, value: "Repair" },
-  { name: "Plumbing", icon: Droplets, value: "Plumbing" },
-  { name: "Electrical", icon: Zap, value: "Electrical" },
-  { name: "Painting", icon: Paintbrush, value: "Painting" },
-];
+const CATEGORY_ICON_MAP = {
+  cleaning: SprayCan,
+  "home cleaning": SprayCan,
+  plumbing: Droplets,
+  electrical: Zap,
+  painting: Paintbrush,
+  repair: Wrench,
+  carpentry: Wrench,
+};
 
-const formatPrice = (price) => `Rs. ${price.toLocaleString("en-PK")}`;
+function getCategoryIcon(categoryName) {
+  const key = (categoryName || "").trim().toLowerCase();
+  return CATEGORY_ICON_MAP[key] || Layers;
+}
 
-function ServiceCard({ service, isFavorite, onFavorite }) {
+function normalizeService(item, idx = 0) {
+  const providerObj =
+    item.provider && typeof item.provider === "object"
+      ? item.provider
+      : item.providerId && typeof item.providerId === "object"
+        ? item.providerId
+        : null;
+
+  const providerName =
+    item.providerName ||
+    providerObj?.businessName ||
+    providerObj?.name ||
+    (typeof item.provider === "string" ? item.provider : "Verified Provider");
+
+  const isVerified =
+    typeof item.verified === "boolean"
+      ? item.verified
+      : typeof item.isVerified === "boolean"
+        ? item.isVerified
+        : Boolean(providerObj?.isVerified);
+
+  const ratingRaw = Number(item.rating ?? item.averageRating ?? 0);
+  const reviewsRaw = Number(item.reviews ?? item.reviewCount ?? 0);
+  const priceRaw = Number(item.price ?? item.startingPrice ?? 0);
+
+  return {
+    id: item._id || item.id || `SRV-${idx + 1}`,
+    title: item.title || item.name || "Untitled Service",
+    category: item.category || "General",
+    provider: providerName,
+    rating: Number.isFinite(ratingRaw) ? ratingRaw : 0,
+    reviews: Number.isFinite(reviewsRaw) ? reviewsRaw : 0,
+    price: Number.isFinite(priceRaw) ? priceRaw : 0,
+    location: item.location || item.city || providerObj?.city || "Karachi",
+    image: item.image || item.imageUrl || item.thumbnail || "",
+    description: item.description || "",
+    featured: Boolean(item.featured ?? item.isFeatured),
+    verified: isVerified,
+    isActive: typeof item.isActive === "boolean" ? item.isActive : true,
+  };
+}
+
+const formatPrice = (price) =>
+  `Rs. ${Number(price || 0).toLocaleString("en-PK")}`;
+
+function ServiceCard({ service, isFavorite, onFavorite, onViewDetails }) {
+  const [imgError, setImgError] = useState(false);
+
   return (
     <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition duration-300 hover:-translate-y-1 hover:border-brand-500/40 hover:shadow-xl hover:shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-black/20">
       <div className="relative h-48 overflow-hidden bg-slate-100 dark:bg-slate-800">
-        <img
-          src={service.image}
-          alt={service.title}
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-          loading="lazy"
-        />
+        {service.image && !imgError ? (
+          <img
+            src={service.image}
+            alt={service.title}
+            onError={() => setImgError(true)}
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            loading="lazy"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
+            <Layers size={32} />
+          </div>
+        )}
 
         <div className="absolute left-3 top-3 flex gap-2">
           {service.featured && (
@@ -202,9 +120,7 @@ function ServiceCard({ service, isFavorite, onFavorite }) {
         <button
           type="button"
           onClick={() => onFavorite(service.id)}
-          aria-label={
-            isFavorite ? "Remove from favorites" : "Add to favorites"
-          }
+          aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
           className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-600 shadow-sm transition hover:scale-105 hover:text-rose-500 dark:bg-slate-900/90 dark:text-slate-300"
         >
           <Heart
@@ -228,10 +144,12 @@ function ServiceCard({ service, isFavorite, onFavorite }) {
 
           <div className="flex shrink-0 items-center gap-1 text-sm font-bold text-slate-800 dark:text-slate-200">
             <Star size={14} fill="#fbbf24" stroke="#fbbf24" />
-            {service.rating}
-            <span className="font-normal text-slate-400">
-              ({service.reviews})
-            </span>
+            {service.rating > 0 ? service.rating.toFixed(1) : "New"}
+            {service.reviews > 0 && (
+              <span className="font-normal text-slate-400">
+                ({service.reviews})
+              </span>
+            )}
           </div>
         </div>
 
@@ -240,7 +158,7 @@ function ServiceCard({ service, isFavorite, onFavorite }) {
         </h3>
 
         <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-6 text-slate-500 dark:text-slate-400">
-          {service.description}
+          {service.description || "No description provided."}
         </p>
 
         <div className="mt-4 flex items-center justify-between gap-2">
@@ -269,11 +187,7 @@ function ServiceCard({ service, isFavorite, onFavorite }) {
 
             <button
               type="button"
-              onClick={() =>
-                window.location.assign(
-                  `/customer/services/${service.id}`
-                )
-              }
+              onClick={() => onViewDetails(service.id)}
               className="flex shrink-0 items-center gap-1 rounded-lg bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 transition hover:bg-brand-100 dark:bg-brand-500/10 dark:text-brand-400 dark:hover:bg-brand-500/20"
             >
               View Details
@@ -287,19 +201,109 @@ function ServiceCard({ service, isFavorite, onFavorite }) {
 }
 
 export default function BrowseServices() {
+  const navigate = useNavigate();
+
+  // Step 1: Categories state
+  const [categories, setCategories] = useState([
+    { name: "All Services", icon: Sparkles, value: "All" },
+  ]);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+
+  // Step 2: Saved services array state
+  const [servicesArray, setServicesArray] = useState([]);
+  const [isLoadingServices, setIsLoadingServices] = useState(false);
+
+  // Filter & search states applied on saved servicesArray
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("recommended");
-  const [maxPrice, setMaxPrice] = useState(10000);
+  const [maxPrice, setMaxPrice] = useState(null);
   const [favorites, setFavorites] = useState([]);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
+  const loadCategoriesThenServices = useCallback(async () => {
+    setIsLoadingCategories(true);
+    setIsLoadingServices(false);
+
+    const token = Cookies.get("token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+    // 1. Pehle categories fetch karein
+    try {
+      const catRes = await axios.get(`${API_URL}/categories`, { headers });
+      const rawCats =
+        catRes.data?.categories ||
+        catRes.data?.data ||
+        (Array.isArray(catRes.data) ? catRes.data : []);
+
+      const mappedCats = [
+        { name: "All Services", icon: Sparkles, value: "All" },
+        ...rawCats
+          .filter((c) => c?.isActive !== false)
+          .map((cat) => {
+            const label = cat.name || cat.title || "Category";
+            return {
+              name: label,
+              value: label,
+              icon: getCategoryIcon(label),
+            };
+          }),
+      ];
+      setCategories(mappedCats);
+    } catch (err) {
+      console.error("Error fetching categories:", err);
+      setCategories([{ name: "All Services", icon: Sparkles, value: "All" }]);
+      toast.error(err.response?.data?.message || "Failed to load categories.");
+    } finally {
+      setIsLoadingCategories(false);
+    }
+
+    // 2. Uske baad services fetch karke servicesArray mein save karein
+    setIsLoadingServices(true);
+    try {
+      const srvRes = await axios.get(`${API_URL}/services`, { headers });
+      const rawList =
+        srvRes.data?.services ||
+        srvRes.data?.data ||
+        (Array.isArray(srvRes.data) ? srvRes.data : []);
+
+      if (Array.isArray(rawList)) {
+        const normalized = rawList
+          .map((item, idx) => normalizeService(item, idx))
+          .filter((srv) => srv.isActive !== false);
+        setServicesArray(normalized);
+      } else {
+        setServicesArray([]);
+      }
+    } catch (err) {
+      console.error("Error fetching services:", err);
+      setServicesArray([]);
+      toast.error(
+        err.response?.data?.message || "Failed to load services from server.",
+      );
+    } finally {
+      setIsLoadingServices(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCategoriesThenServices();
+  }, [loadCategoriesThenServices]);
+
+  const maxPriceCeiling = useMemo(() => {
+    const highest = servicesArray.reduce(
+      (max, srv) => (srv.price > max ? srv.price : max),
+      0,
+    );
+    return highest > 0 ? Math.ceil(highest / 500) * 500 : 10000;
+  }, [servicesArray]);
+
+  const effectiveMaxPrice = maxPrice ?? maxPriceCeiling;
+
   const toggleFavorite = (id) => {
     setFavorites((prev) =>
-      prev.includes(id)
-        ? prev.filter((item) => item !== id)
-        : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
@@ -307,60 +311,60 @@ export default function BrowseServices() {
     setSearch("");
     setActiveCategory("All");
     setSortBy("recommended");
-    setMaxPrice(10000);
+    setMaxPrice(null);
     setVerifiedOnly(false);
   };
 
+  // Step 3: Filter & search directly inside saved servicesArray
   const filteredServices = useMemo(() => {
-    let result = SERVICES.filter((service) => {
-      const query = search.toLowerCase().trim();
+    const query = search.toLowerCase().trim();
 
+    const result = servicesArray.filter((service) => {
       const matchesSearch =
         !query ||
         service.title.toLowerCase().includes(query) ||
         service.provider.toLowerCase().includes(query) ||
         service.category.toLowerCase().includes(query) ||
-        service.description.toLowerCase().includes(query);
+        service.description.toLowerCase().includes(query) ||
+        service.location.toLowerCase().includes(query);
 
       const matchesCategory =
         activeCategory === "All" ||
-        service.category === activeCategory;
+        service.category.toLowerCase() === activeCategory.toLowerCase();
 
-      const matchesPrice = service.price <= maxPrice;
+      const matchesPrice = maxPrice === null ? true : service.price <= maxPrice;
 
-      const matchesVerified =
-        !verifiedOnly || service.verified;
+      const matchesVerified = !verifiedOnly || service.verified;
 
       return (
-        matchesSearch &&
-        matchesCategory &&
-        matchesPrice &&
-        matchesVerified
+        matchesSearch && matchesCategory && matchesPrice && matchesVerified
       );
     });
 
+    const sorted = [...result];
     if (sortBy === "price-low") {
-      result.sort((a, b) => a.price - b.price);
+      sorted.sort((a, b) => a.price - b.price);
     } else if (sortBy === "price-high") {
-      result.sort((a, b) => b.price - a.price);
+      sorted.sort((a, b) => b.price - a.price);
     } else if (sortBy === "rating") {
-      result.sort((a, b) => b.rating - a.rating);
+      sorted.sort((a, b) => b.rating - a.rating);
     } else {
-      result.sort(
+      sorted.sort(
         (a, b) =>
-          Number(b.featured) - Number(a.featured) ||
-          b.rating - a.rating
+          Number(b.featured) - Number(a.featured) || b.rating - a.rating,
       );
     }
 
-    return result;
-  }, [search, activeCategory, maxPrice, verifiedOnly, sortBy]);
+    return sorted;
+  }, [servicesArray, search, activeCategory, maxPrice, verifiedOnly, sortBy]);
 
   const activeFilterCount = [
     activeCategory !== "All",
-    maxPrice !== 10000,
+    maxPrice !== null,
     verifiedOnly,
   ].filter(Boolean).length;
+
+  const isLoading = isLoadingCategories || isLoadingServices;
 
   return (
     <CustomerLayout>
@@ -378,7 +382,8 @@ export default function BrowseServices() {
                 <h1 className="text-2xl font-extrabold tracking-tight text-ink-900 dark:text-white sm:text-3xl">
                   Find the right service
                   <span className="text-brand-600 dark:text-brand-400">
-                    {" "}for your home.
+                    {" "}
+                    for your home.
                   </span>
                 </h1>
 
@@ -390,16 +395,13 @@ export default function BrowseServices() {
               {/* Compact search */}
               <div className="flex w-full flex-col gap-2 sm:flex-row lg:max-w-xl">
                 <div className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 transition focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-slate-700 dark:bg-slate-800">
-                  <Search
-                    size={18}
-                    className="shrink-0 text-slate-400"
-                  />
+                  <Search size={18} className="shrink-0 text-slate-400" />
 
                   <input
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search services or providers..."
+                    placeholder="Search saved services or providers..."
                     className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500"
                   />
 
@@ -442,14 +444,15 @@ export default function BrowseServices() {
               </h2>
 
               <span className="text-xs text-slate-400">
-                {CATEGORIES.length - 1} categories
+                {Math.max(0, categories.length - 1)} categories
               </span>
             </div>
 
             <div className="flex gap-2 overflow-x-auto pb-2">
-              {CATEGORIES.map((category) => {
-                const Icon = category.icon;
-                const isActive = activeCategory === category.value;
+              {categories.map((category) => {
+                const Icon = category.icon || Layers;
+                const isActive =
+                  activeCategory.toLowerCase() === category.value.toLowerCase();
 
                 return (
                   <button
@@ -504,29 +507,36 @@ export default function BrowseServices() {
                   {/* Price filter */}
                   <div>
                     <div className="mb-3 flex items-center justify-between">
-                      <label className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                      <label
+                        htmlFor="max-price-range"
+                        className="text-sm font-bold text-slate-800 dark:text-slate-200"
+                      >
                         Maximum Price
                       </label>
                       <span className="text-xs font-bold text-brand-700 dark:text-brand-400">
-                        {formatPrice(maxPrice)}
+                        {formatPrice(effectiveMaxPrice)}
                       </span>
                     </div>
 
                     <input
+                      id="max-price-range"
                       type="range"
-                      min="1000"
-                      max="10000"
+                      min="500"
+                      max={Math.max(1000, maxPriceCeiling)}
                       step="500"
-                      value={maxPrice}
-                      onChange={(e) =>
-                        setMaxPrice(Number(e.target.value))
-                      }
+                      value={Math.min(
+                        effectiveMaxPrice,
+                        Math.max(1000, maxPriceCeiling),
+                      )}
+                      onChange={(e) => setMaxPrice(Number(e.target.value))}
                       className="h-2 w-full cursor-pointer accent-brand-600"
                     />
 
                     <div className="mt-2 flex justify-between text-xs text-slate-400">
-                      <span>Rs. 1,000</span>
-                      <span>Rs. 10,000</span>
+                      <span>Rs. 500</span>
+                      <span>
+                        {formatPrice(Math.max(1000, maxPriceCeiling))}
+                      </span>
                     </div>
                   </div>
 
@@ -538,18 +548,13 @@ export default function BrowseServices() {
                       <input
                         type="checkbox"
                         checked={verifiedOnly}
-                        onChange={(e) =>
-                          setVerifiedOnly(e.target.checked)
-                        }
+                        onChange={(e) => setVerifiedOnly(e.target.checked)}
                         className="mt-0.5 h-4 w-4 rounded accent-brand-600"
                       />
 
                       <span>
                         <span className="flex items-center gap-1.5 text-sm font-bold text-slate-800 dark:text-slate-200">
-                          <ShieldCheck
-                            size={16}
-                            className="text-emerald-500"
-                          />
+                          <ShieldCheck size={16} className="text-emerald-500" />
                           Verified providers
                         </span>
                         <span className="mt-1 block text-xs text-slate-400">
@@ -568,7 +573,8 @@ export default function BrowseServices() {
                       Book with confidence
                     </div>
                     <p className="mt-1.5 text-xs leading-5 text-brand-700/80 dark:text-brand-300/70">
-                      Compare services and choose a professional that suits your needs.
+                      Compare services and choose a professional that suits your
+                      needs.
                     </p>
                   </div>
                 </div>
@@ -593,11 +599,23 @@ export default function BrowseServices() {
                     Available Services
                   </h2>
                   <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                    Showing{" "}
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                      {filteredServices.length}
-                    </span>{" "}
-                    services
+                    {isLoadingCategories ? (
+                      "Loading categories..."
+                    ) : isLoadingServices ? (
+                      "Loading services..."
+                    ) : (
+                      <>
+                        Showing{" "}
+                        <span className="font-bold text-slate-800 dark:text-slate-200">
+                          {filteredServices.length}
+                        </span>{" "}
+                        of{" "}
+                        <span className="font-bold text-slate-800 dark:text-slate-200">
+                          {servicesArray.length}
+                        </span>{" "}
+                        services
+                      </>
+                    )}
                   </p>
                 </div>
 
@@ -631,7 +649,10 @@ export default function BrowseServices() {
               </div>
 
               {/* Active filters */}
-              {(search || activeCategory !== "All" || verifiedOnly || maxPrice !== 10000) && (
+              {(search ||
+                activeCategory !== "All" ||
+                verifiedOnly ||
+                maxPrice !== null) && (
                 <div className="mb-5 flex flex-wrap items-center gap-2">
                   <span className="text-xs font-semibold text-slate-400">
                     Active:
@@ -670,10 +691,10 @@ export default function BrowseServices() {
                     </button>
                   )}
 
-                  {maxPrice !== 10000 && (
+                  {maxPrice !== null && (
                     <button
                       type="button"
-                      onClick={() => setMaxPrice(10000)}
+                      onClick={() => setMaxPrice(null)}
                       className="flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-400"
                     >
                       Under {formatPrice(maxPrice)}
@@ -692,7 +713,16 @@ export default function BrowseServices() {
               )}
 
               {/* Service cards */}
-              {filteredServices.length > 0 ? (
+              {isLoading && servicesArray.length === 0 ? (
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  {[1, 2, 3].map((n) => (
+                    <div
+                      key={n}
+                      className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                    />
+                  ))}
+                </div>
+              ) : filteredServices.length > 0 ? (
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {filteredServices.map((service) => (
                     <ServiceCard
@@ -700,6 +730,9 @@ export default function BrowseServices() {
                       service={service}
                       isFavorite={favorites.includes(service.id)}
                       onFavorite={toggleFavorite}
+                      onViewDetails={(id) =>
+                        navigate(`/customer/services/${id}`)
+                      }
                     />
                   ))}
                 </div>
@@ -714,18 +747,21 @@ export default function BrowseServices() {
                   </h3>
 
                   <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">
-                    We couldn't find services matching your search or filters.
-                    Try changing your search or resetting the filters.
+                    {servicesArray.length === 0
+                      ? "No active services are available in the database right now."
+                      : "We couldn't find services matching your search or filters. Try changing your search or resetting the filters."}
                   </p>
 
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-700"
-                  >
-                    <RotateCcw size={15} />
-                    Reset Filters
-                  </button>
+                  {servicesArray.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-700"
+                    >
+                      <RotateCcw size={15} />
+                      Reset Filters
+                    </button>
+                  )}
                 </div>
               )}
             </section>

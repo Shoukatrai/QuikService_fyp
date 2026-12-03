@@ -2,7 +2,10 @@ import React from "react";
 import "./index.css";
 import { Route, Routes } from "react-router-dom";
 import {
+  AdminCategories,
   AdminDashboard,
+  AdminProviders,
+  AdminVerification,
   BrowseServices,
   Dashboard,
   GetStarted,
@@ -11,6 +14,12 @@ import {
   Messages,
   MyBookings,
   MyReviews,
+  ProviderActiveJobs,
+  ProviderAvailability,
+  ProviderBookings,
+  ProviderEarnings,
+  ProviderMyServices,
+  ProviderReviews,
   SellerDashboard,
   Settings,
   Signup,
@@ -38,13 +47,22 @@ const App = () => {
           {/* Admin Only Routes */}
           <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route path="/admin/categories" element={<AdminCategories />} />
+            <Route path="/admin/providers" element={<AdminProviders />} />
+            <Route path="/admin/verification" element={<AdminVerification />} />
           </Route>
 
           {/* Provider / Seller Routes */}
           <Route
             element={<ProtectedRoute allowedRoles={["provider", "seller"]} />}
           >
-            <Route path="/seller/dashboard" element={<SellerDashboard />} />
+            <Route path="/provider/dashboard" element={<SellerDashboard />} />
+            <Route path="/provider/services" element={<ProviderMyServices />} />
+            <Route path="/provider/bookings" element={<ProviderBookings />} />
+            <Route path="/provider/jobs" element={<ProviderActiveJobs />} />
+            <Route path="/provider/earnings" element={<ProviderEarnings />} />
+            <Route path="/provider/reviews" element={<ProviderReviews />} />
+            <Route path="/provider/availability" element={<ProviderAvailability />} />
           </Route>
 
           {/* Customer Routes */}

@@ -23,22 +23,22 @@ const navigation = [
     items: [
       {
         name: "Dashboard",
-        path: "/seller/dashboard",
+        path: "/provider/dashboard",
         icon: LayoutDashboard,
       },
       {
         name: "Booking Requests",
-        path: "/seller/bookings",
+        path: "/provider/bookings",
         icon: CalendarDays,
       },
       {
         name: "Active Jobs",
-        path: "/seller/jobs",
+        path: "/provider/jobs",
         icon: ClipboardList,
       },
       {
         name: "My Services",
-        path: "/seller/services",
+        path: "/provider/services",
         icon: BriefcaseBusiness,
       },
     ],
@@ -48,17 +48,17 @@ const navigation = [
     items: [
       {
         name: "Earnings",
-        path: "/seller/earnings",
+        path: "/provider/earnings",
         icon: Wallet,
       },
       {
         name: "Reviews",
-        path: "/seller/reviews",
+        path: "/provider/reviews",
         icon: Star,
       },
       {
         name: "Availability",
-        path: "/seller/availability",
+        path: "/provider/availability",
         icon: Clock,
       },
     ],

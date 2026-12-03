@@ -1,0 +1,421 @@
+import React, { useEffect, useState, useCallback } from "react";
+import { Link } from "react-router-dom";
+import axios from "axios";
+import Cookies from "js-cookie";
+import { toast } from "react-toastify";
+import {
+  BriefcaseBusiness,
+  Search,
+  ArrowLeft,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Mail,
+  IdCard,
+  Layers,
+  ShieldCheck,
+} from "lucide-react";
+
+import AdminLayout from "../../components/admin/AdminLayout";
+
+const API_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+const INITIAL_PROVIDERS = [
+  {
+    id: "PV-101",
+    name: "Ahmed Khan",
+    email: "ahmed@example.com",
+    category: "Plumbing",
+    cnic: "42101-1234567-1",
+    isVerified: false,
+    status: "pending",
+    date: "Dec 01, 2026",
+  },
+  {
+    id: "PV-102",
+    name: "Usman Ali",
+    email: "usman@example.com",
+    category: "Electrical",
+    cnic: "42201-7654321-3",
+    isVerified: false,
+    status: "pending",
+    date: "Dec 02, 2026",
+  },
+  {
+    id: "PV-103",
+    name: "Bilal Tariq",
+    email: "bilal@example.com",
+    category: "Home Cleaning",
+    cnic: "42301-9876543-5",
+    isVerified: true,
+    status: "approved",
+    date: "Nov 28, 2026",
+  },
+  {
+    id: "PV-104",
+    name: "Kamran Raza",
+    email: "kamran@example.com",
+    category: "Carpentry",
+    cnic: "42401-5554433-7",
+    isVerified: false,
+    status: "rejected",
+    date: "Nov 25, 2026",
+  },
+];
+
+function normalizeProvider(p, index = 0) {
+  const details = p.providerDetails || {};
+  const isVerified =
+    typeof p.isVerified === "boolean"
+      ? p.isVerified
+      : Boolean(details.isVerified);
+
+  const status =
+    p.verificationStatus || p.status || (isVerified ? "approved" : "pending");
+
+  return {
+    id: p._id || p.id || `PV-${100 + index}`,
+    name: p.name || "Unnamed Provider",
+    email: p.email || "",
+    category: p.category || details.category || "General",
+    cnic: p.cnic || details.cnic || "Not provided",
+    isVerified,
+    status,
+    date: p.createdAt
+      ? new Date(p.createdAt).toLocaleDateString("en-US", {
+          month: "short",
+          day: "2-digit",
+          year: "numeric",
+        })
+      : p.date || "Recent",
+  };
+}
+
+function StatusBadge({ status, isVerified }) {
+  if (isVerified || status === "approved") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+        <CheckCircle2 size={13} />
+        Verified
+      </span>
+    );
+  }
+
+  if (status === "rejected") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 ring-1 ring-red-200">
+        <XCircle size={13} />
+        Rejected
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">
+      <Clock size={13} />
+      Pending
+    </span>
+  );
+}
+
+const AdminProviders = () => {
+  const [providers, setProviders] = useState(INITIAL_PROVIDERS);
+  const [isLoading, setIsLoading] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterTab, setFilterTab] = useState("all"); // all | pending | approved | rejected
+
+  const fetchProviders = useCallback(async () => {
+    const token = Cookies.get("token");
+    if (!token) return;
+
+    setIsLoading(true);
+    try {
+      const res = await axios.get(`${API_URL}/admin/providers`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const list = res.data?.providers || res.data;
+      if (Array.isArray(list)) {
+        setProviders(list.map((item, idx) => normalizeProvider(item, idx)));
+      }
+    } catch (err) {
+      console.error("Error fetching providers:", err);
+      toast.error(
+        err.response?.data?.message || "Failed to load providers from server.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchProviders();
+  }, [fetchProviders]);
+
+  const handleDecision = async (provider, decision) => {
+    const nextVerified = decision === "approved";
+    const token = Cookies.get("token");
+    const previousProviders = providers;
+
+    setUpdatingId(provider.id);
+    setProviders((prev) =>
+      prev.map((item) =>
+        item.id === provider.id
+          ? { ...item, status: decision, isVerified: nextVerified }
+          : item,
+      ),
+    );
+
+    if (token) {
+      try {
+        await axios.patch(
+          `${API_URL}/admin/providers/${provider.id}/verification`,
+          { status: decision, isVerified: nextVerified },
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+      } catch (err) {
+        console.error("Error updating provider verification:", err);
+        setProviders(previousProviders);
+        setUpdatingId(null);
+        toast.error(
+          err.response?.data?.message ||
+            "Could not update provider verification status.",
+        );
+        return;
+      }
+    }
+
+    setUpdatingId(null);
+    toast[decision === "approved" ? "success" : "info"](
+      `${provider.name} ${decision === "approved" ? "approved" : "rejected"}.`,
+    );
+  };
+
+  const filteredProviders = providers.filter((p) => {
+    const matchesTab =
+      filterTab === "all" ||
+      (filterTab === "approved" && (p.isVerified || p.status === "approved")) ||
+      (filterTab === "pending" &&
+        !p.isVerified &&
+        p.status !== "rejected" &&
+        p.status === "pending") ||
+      (filterTab === "rejected" && p.status === "rejected");
+
+    if (!matchesTab) return false;
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+
+    return (
+      p.name.toLowerCase().includes(q) ||
+      p.email.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q) ||
+      p.cnic.toLowerCase().includes(q)
+    );
+  });
+
+  const verifiedCount = providers.filter(
+    (p) => p.isVerified || p.status === "approved",
+  ).length;
+  const pendingCount = providers.filter(
+    (p) => !p.isVerified && p.status === "pending",
+  ).length;
+
+  return (
+    <AdminLayout>
+      <div className="space-y-8">
+        {/* Header Section */}
+        <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <Link
+              to="/admin/dashboard"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-brand-700"
+            >
+              <ArrowLeft size={14} />
+              Back to Admin Overview
+            </Link>
+
+            <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-brand-600">
+              <BriefcaseBusiness size={16} />
+              PROVIDER DIRECTORY &amp; VERIFICATION
+            </p>
+
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
+              Service Providers
+            </h1>
+
+            <p className="mt-1.5 text-sm text-slate-500">
+              Inspect provider details, verify credentials, and manage approval
+              status.
+            </p>
+          </div>
+
+          <Link
+            to="/admin/verification"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-ink-900 shadow-lg shadow-accent-500/25 transition-all hover:-translate-y-0.5 hover:bg-accent-400"
+          >
+            <ShieldCheck size={18} />
+            Verification Queue
+          </Link>
+        </section>
+
+        {/* Filter Tabs, Counts & Search */}
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { key: "all", label: `All (${providers.length})` },
+              { key: "pending", label: `Pending (${pendingCount})` },
+              { key: "approved", label: `Verified (${verifiedCount})` },
+              { key: "rejected", label: "Rejected" },
+            ].map((tab) => {
+              const active = filterTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setFilterTab(tab.key)}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    active
+                      ? "bg-brand-600 text-white shadow-sm"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+            {isLoading && (
+              <span className="ml-2 text-xs font-medium text-slate-400">
+                Syncing...
+              </span>
+            )}
+          </div>
+
+          <div className="relative w-full lg:w-72">
+            <Search
+              size={16}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, category, CNIC..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+        </section>
+
+        {/* Providers Grid */}
+        <section>
+          {filteredProviders.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                <BriefcaseBusiness size={22} />
+              </div>
+              <h2 className="mt-3 text-base font-bold text-ink-900">
+                No providers found
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Try changing the status filter or search query.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {filteredProviders.map((provider) => {
+                const isBusy = updatingId === provider.id;
+
+                return (
+                  <div
+                    key={provider.id}
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-200 hover:shadow-md"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3.5">
+                          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-50 text-base font-extrabold text-brand-700">
+                            {provider.name.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <h3 className="text-base font-bold text-ink-900">
+                              {provider.name}
+                            </h3>
+                            <p className="flex items-center gap-1.5 text-xs text-slate-500">
+                              <Mail size={13} />
+                              {provider.email}
+                            </p>
+                          </div>
+                        </div>
+
+                        <StatusBadge
+                          status={provider.status}
+                          isVerified={provider.isVerified}
+                        />
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-1 gap-2.5 rounded-xl bg-slate-50 p-3.5 text-xs sm:grid-cols-2">
+                        <div className="flex items-center gap-2 text-slate-700">
+                          <Layers
+                            size={14}
+                            className="shrink-0 text-brand-600"
+                          />
+                          <span className="font-semibold">Category:</span>
+                          <span className="truncate">{provider.category}</span>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-slate-700">
+                          <IdCard
+                            size={14}
+                            className="shrink-0 text-brand-600"
+                          />
+                          <span className="font-semibold">CNIC:</span>
+                          <span className="truncate">{provider.cnic}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                      <span className="text-xs font-medium text-slate-400">
+                        ID: {provider.id} · {provider.date}
+                      </span>
+
+                      <div className="flex items-center gap-2">
+                        {!provider.isVerified &&
+                          provider.status !== "approved" && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                handleDecision(provider, "approved")
+                              }
+                              className="rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand-700 disabled:opacity-50"
+                            >
+                              {isBusy ? "Saving..." : "Approve"}
+                            </button>
+                          )}
+
+                        {provider.status !== "rejected" && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleDecision(provider, "rejected")}
+                            className="rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                          >
+                            {isBusy ? "Saving..." : "Reject"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </AdminLayout>
+  );
+};
+
+export default AdminProviders;

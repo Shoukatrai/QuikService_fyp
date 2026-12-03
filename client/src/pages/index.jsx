@@ -1,3 +1,6 @@
+import AdminCategories from "./admin/AdminCategories";
+import AdminProviders from "./admin/AdminProviders";
+import AdminVerification from "./admin/AdminVerification";
 import AdminDashboard from "./admin/Dashboard";
 import BrowseServices from "./customer/BrowseServices";
 import Dashboard from "./customer/Dashboard";
@@ -9,8 +12,13 @@ import GetStarted from "./GetStarted";
 import Home from "./Home";
 import Login from "./Login";
 import SellerDashboard from "./seller/Dashboard";
+import ProviderActiveJobs from "./seller/ProviderActiveJobs";
+import ProviderAvailability from "./seller/ProviderAvailability";
+import ProviderBookings from "./seller/ProviderBookings";
+import ProviderEarnings from "./seller/ProviderEarnings";
+import ProviderMyServices from "./seller/ProviderMyServices";
+import ProviderReviews from "./seller/ProviderReviews";
 import Signup from "./Signup";
-
 export {
   Home,
   Login,
@@ -24,4 +32,13 @@ export {
   Messages,
   MyReviews,
   Settings,
+  AdminCategories,
+  AdminProviders,
+  AdminVerification,
+  ProviderMyServices,
+  ProviderBookings,
+  ProviderActiveJobs,
+  ProviderEarnings,
+  ProviderReviews,
+  ProviderAvailability,
 };

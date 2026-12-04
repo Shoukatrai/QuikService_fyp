@@ -48,29 +48,19 @@ const Login = () => {
         throw new Error("Invalid login response from server.");
       }
 
-      // 2. Token ko Cookie mein save karein
-      // Agar "Keep me logged in" checked hai to 7 din ke liye save karein, warna session cookie (browser band hone tak)
       const cookieOptions = {
-        secure: window.location.protocol === "https:", // Production (HTTPS) mein secure
+        secure: window.location.protocol === "https:",
         sameSite: "Strict",
         ...(data.remember ? { expires: 7 } : {}),
       };
 
       Cookies.set("token", token, cookieOptions);
 
-      // User info ko localStorage/sessionStorage mein rakh sakte hain
       const storage = data.remember ? localStorage : sessionStorage;
       storage.setItem("user", JSON.stringify(user));
 
-      // Purane storage keys clean kar dein
-      localStorage.removeItem("token");
-      sessionStorage.removeItem("token");
-      sessionStorage.removeItem("quikservice-token");
-      localStorage.removeItem("quikservice-token");
-
       toast.success("Login successful!");
 
-      // Role-based redirect
       switch (user.role) {
         case "admin":
           navigate("/admin/dashboard");

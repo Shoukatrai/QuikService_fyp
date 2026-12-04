@@ -18,7 +18,7 @@ const generateToken = (user) => {
 export const signup = async (req, res, next) => {
   try {
     console.log("api hit");
-    const { name, email, password, phone, role } = req.body;
+    const { name, email, password, role } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({

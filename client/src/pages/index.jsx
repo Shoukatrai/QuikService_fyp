@@ -11,7 +11,7 @@ import ServiceDetails from "./customer/ServiceDetails";
 import Settings from "./customer/Settings";
 import GetStarted from "./GetStarted";
 import Home from "./Home";
-import Login from "./Login";
+import Login from "./auth/Login";
 import SellerDashboard from "./seller/Dashboard";
 import ProviderActiveJobs from "./seller/ProviderActiveJobs";
 import ProviderAvailability from "./seller/ProviderAvailability";
@@ -19,8 +19,9 @@ import ProviderBookings from "./seller/ProviderBookings";
 import ProviderEarnings from "./seller/ProviderEarnings";
 import ProviderMyServices from "./seller/ProviderMyServices";
 import ProviderReviews from "./seller/ProviderReviews";
-import Signup from "./Signup";
-
+import Signup from "./auth/Signup";
+import ForgotPassword from "./auth/ForgotPassword";
+import ResetPassword from "./auth/ResetPassword";
 export {
   Home,
   Login,
@@ -44,4 +45,6 @@ export {
   ProviderReviews,
   ProviderAvailability,
   ServiceDetails,
+  ForgotPassword,
+  ResetPassword,
 };

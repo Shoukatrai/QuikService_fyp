@@ -8,6 +8,7 @@ import {
   AdminVerification,
   BrowseServices,
   Dashboard,
+  ForgotPassword,
   GetStarted,
   Home,
   Login,
@@ -20,6 +21,7 @@ import {
   ProviderEarnings,
   ProviderMyServices,
   ProviderReviews,
+  ResetPassword,
   SellerDashboard,
   ServiceDetails,
   Settings,
@@ -43,6 +45,8 @@ const App = () => {
           <Route element={<PublicRoute />}>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password/:token" element={<ResetPassword />} />
           </Route>
 
           {/* Admin Only Routes */}
@@ -63,7 +67,10 @@ const App = () => {
             <Route path="/provider/jobs" element={<ProviderActiveJobs />} />
             <Route path="/provider/earnings" element={<ProviderEarnings />} />
             <Route path="/provider/reviews" element={<ProviderReviews />} />
-            <Route path="/provider/availability" element={<ProviderAvailability />} />
+            <Route
+              path="/provider/availability"
+              element={<ProviderAvailability />}
+            />
           </Route>
 
           {/* Customer Routes */}

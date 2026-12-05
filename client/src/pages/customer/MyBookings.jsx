@@ -1,5 +1,7 @@
-
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import axios from "axios";
+import Cookies from "js-cookie";
+import { toast } from "react-toastify";
 import {
   CalendarDays,
   Clock,
@@ -10,110 +12,190 @@ import {
   XCircle,
   AlertCircle,
   ClipboardList,
+  Layers,
 } from "lucide-react";
 
 import CustomerLayout from "../../components/customer/CustomerLayout";
 
-const bookingsData = [
-  {
-    id: "BK-1001",
-    service: "Home Cleaning",
-    provider: "Ali Services",
-    date: "2026-12-05",
-    time: "10:00 AM",
-    location: "DHA Phase 6, Karachi",
-    price: 2500,
-    status: "Confirmed",
-    image:
-      "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=600",
-  },
-  {
-    id: "BK-1002",
-    service: "AC Repair",
-    provider: "Cool Care Experts",
-    date: "2026-12-07",
-    time: "02:30 PM",
-    location: "Gulshan-e-Iqbal, Karachi",
-    price: 1800,
-    status: "Pending",
-    image:
-      "https://images.unsplash.com/photo-1631545806609-7c5c6b8b9b0c?w=600",
-  },
-  {
-    id: "BK-1003",
-    service: "Plumbing Service",
-    provider: "Ahmed Plumbing",
-    date: "2026-11-28",
-    time: "11:00 AM",
-    location: "Clifton, Karachi",
-    price: 1500,
-    status: "Completed",
-    image:
-      "https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=600",
-  },
-  {
-    id: "BK-1004",
-    service: "Electrical Repair",
-    provider: "Power Fix",
-    date: "2026-11-25",
-    time: "04:00 PM",
-    location: "North Nazimabad, Karachi",
-    price: 2000,
-    status: "Cancelled",
-    image:
-      "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=600",
-  },
-];
+const API_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
-const statusStyles = {
-  Confirmed: "bg-brand-50 text-brand-700",
-  Pending: "bg-amber-50 text-amber-700",
-  Completed: "bg-blue-50 text-blue-700",
-  Cancelled: "bg-red-50 text-red-600",
+const STATUS_META = {
+  pending: {
+    label: "Pending",
+    style: "bg-amber-50 text-amber-700",
+    icon: AlertCircle,
+  },
+  accepted: {
+    label: "Accepted",
+    style: "bg-brand-50 text-brand-700",
+    icon: CheckCircle2,
+  },
+  on_the_way: {
+    label: "On the Way",
+    style: "bg-sky-50 text-sky-700",
+    icon: AlertCircle,
+  },
+  in_progress: {
+    label: "In Progress",
+    style: "bg-indigo-50 text-indigo-700",
+    icon: Clock,
+  },
+  completed: {
+    label: "Completed",
+    style: "bg-emerald-50 text-emerald-700",
+    icon: CheckCircle2,
+  },
+  cancelled: {
+    label: "Cancelled",
+    style: "bg-red-50 text-red-600",
+    icon: XCircle,
+  },
+  rejected: {
+    label: "Rejected",
+    style: "bg-red-50 text-red-600",
+    icon: XCircle,
+  },
 };
 
-const statusIcons = {
-  Confirmed: CheckCircle2,
-  Pending: AlertCircle,
-  Completed: CheckCircle2,
-  Cancelled: XCircle,
-};
+function normalizeBooking(item, idx = 0) {
+  const serviceObj =
+    item.serviceId && typeof item.serviceId === "object"
+      ? item.serviceId
+      : item.service && typeof item.service === "object"
+        ? item.service
+        : null;
+
+  const providerObj =
+    item.providerId && typeof item.providerId === "object"
+      ? item.providerId
+      : item.provider && typeof item.provider === "object"
+        ? item.provider
+        : null;
+
+  const rawStatus = String(item.status || "pending")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "_");
+
+  return {
+    id: item._id || item.id || `BK-${idx + 1}`,
+    code: String(item._id || item.id || `BK-${idx + 1}`)
+      .slice(-6)
+      .toUpperCase(),
+    service:
+      serviceObj?.title ||
+      item.serviceTitle ||
+      (typeof item.service === "string" ? item.service : "Service"),
+    provider:
+      providerObj?.businessName ||
+      providerObj?.name ||
+      item.providerName ||
+      "Service Provider",
+    date: item.scheduledDate || item.date || item.createdAt || "",
+    time: item.timeSlot || item.time || "Flexible",
+    location: item.address || item.location || "Karachi",
+    price: Number(item.amount ?? item.price ?? serviceObj?.price ?? 0) || 0,
+    status: STATUS_META[rawStatus] ? rawStatus : "pending",
+    image: serviceObj?.image || item.image || "",
+    notes: item.notes || "",
+  };
+}
 
 const MyBookings = () => {
-  const [bookings, setBookings] = useState(bookingsData);
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState(null);
   const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState("All");
+  const [activeFilter, setActiveFilter] = useState("all");
 
-  const filters = ["All", "Pending", "Confirmed", "Completed", "Cancelled"];
+  const filters = [
+    { key: "all", label: "All" },
+    { key: "pending", label: "Pending" },
+    { key: "accepted", label: "Accepted" },
+    { key: "on_the_way", label: "On the Way" },
+    { key: "in_progress", label: "In Progress" },
+    { key: "completed", label: "Completed" },
+    { key: "cancelled", label: "Cancelled" },
+  ];
+
+  const fetchBookings = useCallback(async () => {
+    setLoading(true);
+    const token = Cookies.get("token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+    try {
+      const res = await axios.get(`${API_URL}/booking`, { headers });
+      const rawList =
+        res.data?.data ||
+        res.data?.bookings ||
+        (Array.isArray(res.data) ? res.data : []);
+
+      setBookings(
+        Array.isArray(rawList)
+          ? rawList.map((b, i) => normalizeBooking(b, i))
+          : [],
+      );
+    } catch (err) {
+      setBookings([]);
+      toast.error(err.response?.data?.message || "Failed to load bookings.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchBookings();
+  }, [fetchBookings]);
 
   const filteredBookings = useMemo(() => {
+    const query = search.toLowerCase().trim();
+
     return bookings.filter((booking) => {
       const matchesSearch =
-        booking.service.toLowerCase().includes(search.toLowerCase()) ||
-        booking.provider.toLowerCase().includes(search.toLowerCase()) ||
-        booking.id.toLowerCase().includes(search.toLowerCase());
+        !query ||
+        booking.service.toLowerCase().includes(query) ||
+        booking.provider.toLowerCase().includes(query) ||
+        String(booking.id).toLowerCase().includes(query) ||
+        booking.code.toLowerCase().includes(query);
 
       const matchesFilter =
-        activeFilter === "All" || booking.status === activeFilter;
+        activeFilter === "all" || booking.status === activeFilter;
 
       return matchesSearch && matchesFilter;
     });
   }, [bookings, search, activeFilter]);
 
-  const cancelBooking = (id) => {
+  const cancelBooking = async (bookingId) => {
     const confirmed = window.confirm(
-      "Are you sure you want to cancel this booking?"
+      "Are you sure you want to cancel this booking?",
     );
-
     if (!confirmed) return;
 
-    setBookings((prev) =>
-      prev.map((booking) =>
-        booking.id === id
-          ? { ...booking, status: "Cancelled" }
-          : booking
-      )
-    );
+    setCancellingId(bookingId);
+    const token = Cookies.get("token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+    try {
+      await axios.patch(
+        `${API_URL}/booking/${bookingId}/status`,
+        { status: "cancelled" },
+        { headers },
+      );
+
+      setBookings((prev) =>
+        prev.map((booking) =>
+          booking.id === bookingId
+            ? { ...booking, status: "cancelled" }
+            : booking,
+        ),
+      );
+      toast.success("Booking cancelled.");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to cancel booking.");
+    } finally {
+      setCancellingId(null);
+    }
   };
 
   const stats = [
@@ -124,18 +206,20 @@ const MyBookings = () => {
     },
     {
       label: "Pending",
-      value: bookings.filter((b) => b.status === "Pending").length,
+      value: bookings.filter((b) => b.status === "pending").length,
       color: "text-amber-600",
     },
     {
-      label: "Confirmed",
-      value: bookings.filter((b) => b.status === "Confirmed").length,
+      label: "Active / Accepted",
+      value: bookings.filter((b) =>
+        ["accepted", "on_the_way", "in_progress"].includes(b.status),
+      ).length,
       color: "text-brand-600",
     },
     {
       label: "Completed",
-      value: bookings.filter((b) => b.status === "Completed").length,
-      color: "text-blue-600",
+      value: bookings.filter((b) => b.status === "completed").length,
+      color: "text-emerald-600",
     },
   ];
 
@@ -143,7 +227,6 @@ const MyBookings = () => {
     <CustomerLayout>
       <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
-
           {/* Header */}
           <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -197,6 +280,7 @@ const MyBookings = () => {
               />
               {search && (
                 <button
+                  type="button"
                   onClick={() => setSearch("")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                   aria-label="Clear search"
@@ -209,15 +293,16 @@ const MyBookings = () => {
             <div className="flex gap-2 overflow-x-auto pb-1">
               {filters.map((filter) => (
                 <button
-                  key={filter}
-                  onClick={() => setActiveFilter(filter)}
+                  key={filter.key}
+                  type="button"
+                  onClick={() => setActiveFilter(filter.key)}
                   className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                    activeFilter === filter
+                    activeFilter === filter.key
                       ? "bg-brand-600 text-white shadow-sm"
                       : "bg-slate-100 text-slate-600 hover:bg-brand-50 hover:text-brand-700"
                   }`}
                 >
-                  {filter}
+                  {filter.label}
                 </button>
               ))}
             </div>
@@ -226,17 +311,28 @@ const MyBookings = () => {
           {/* Booking List */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-ink-900">
-                Your Bookings
-              </h2>
+              <h2 className="text-lg font-bold text-ink-900">Your Bookings</h2>
               <span className="text-xs text-slate-500">
                 {filteredBookings.length} results
               </span>
             </div>
 
-            {filteredBookings.length > 0 ? (
+            {loading ? (
+              <div className="space-y-4">
+                {[1, 2].map((n) => (
+                  <div
+                    key={n}
+                    className="h-36 animate-pulse rounded-2xl border border-slate-100 bg-white"
+                  />
+                ))}
+              </div>
+            ) : filteredBookings.length > 0 ? (
               filteredBookings.map((booking) => {
-                const StatusIcon = statusIcons[booking.status];
+                const meta = STATUS_META[booking.status] || STATUS_META.pending;
+                const StatusIcon = meta.icon;
+                const canCancel = ["pending", "accepted"].includes(
+                  booking.status,
+                );
 
                 return (
                   <div
@@ -244,26 +340,29 @@ const MyBookings = () => {
                     className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition hover:shadow-md"
                   >
                     <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+                      {booking.image ? (
+                        <img
+                          src={booking.image}
+                          alt={booking.service}
+                          className="h-44 w-full rounded-xl object-cover sm:h-28 sm:w-36"
+                        />
+                      ) : (
+                        <div className="flex h-44 w-full items-center justify-center rounded-xl bg-brand-50 text-brand-600 sm:h-28 sm:w-36">
+                          <Layers size={28} />
+                        </div>
+                      )}
 
-                      {/* Service Image */}
-                      <img
-                        src={booking.image}
-                        alt={booking.service}
-                        className="h-44 w-full rounded-xl object-cover sm:h-28 sm:w-36"
-                      />
-
-                      {/* Booking Details */}
                       <div className="min-w-0 flex-1">
                         <div className="mb-2 flex flex-wrap items-center gap-2">
                           <span className="text-xs font-semibold text-slate-400">
-                            #{booking.id}
+                            #{booking.code}
                           </span>
 
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${statusStyles[booking.status]}`}
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${meta.style}`}
                           >
                             <StatusIcon size={13} />
-                            {booking.status}
+                            {meta.label}
                           </span>
                         </div>
 
@@ -276,14 +375,22 @@ const MyBookings = () => {
                         </p>
 
                         <div className="mt-3 flex flex-col gap-2 text-xs text-slate-500 sm:flex-row sm:flex-wrap sm:gap-4 sm:text-sm">
-                          <span className="flex items-center gap-1.5">
-                            <CalendarDays size={15} className="text-brand-600" />
-                            {new Date(booking.date).toLocaleDateString("en-GB", {
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                            })}
-                          </span>
+                          {booking.date && (
+                            <span className="flex items-center gap-1.5">
+                              <CalendarDays
+                                size={15}
+                                className="text-brand-600"
+                              />
+                              {new Date(booking.date).toLocaleDateString(
+                                "en-GB",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                },
+                              )}
+                            </span>
+                          )}
 
                           <span className="flex items-center gap-1.5">
                             <Clock size={15} className="text-brand-600" />
@@ -297,22 +404,24 @@ const MyBookings = () => {
                         </div>
                       </div>
 
-                      {/* Price and Action */}
                       <div className="flex flex-row items-center justify-between border-t border-slate-100 pt-4 sm:min-w-36 sm:flex-col sm:items-end sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
                         <div>
                           <p className="text-xs text-slate-400">Total Price</p>
                           <p className="mt-1 text-xl font-extrabold text-ink-900">
-                            Rs. {booking.price.toLocaleString()}
+                            Rs. {booking.price.toLocaleString("en-PK")}
                           </p>
                         </div>
 
-                        {booking.status === "Pending" ||
-                        booking.status === "Confirmed" ? (
+                        {canCancel ? (
                           <button
+                            type="button"
+                            disabled={cancellingId === booking.id}
                             onClick={() => cancelBooking(booking.id)}
-                            className="rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50"
+                            className="rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50 disabled:opacity-50"
                           >
-                            Cancel Booking
+                            {cancellingId === booking.id
+                              ? "Cancelling..."
+                              : "Cancel Booking"}
                           </button>
                         ) : (
                           <span className="text-xs font-medium text-slate-400">
@@ -333,17 +442,22 @@ const MyBookings = () => {
                   No bookings found
                 </h3>
                 <p className="mt-2 text-sm text-slate-500">
-                  Try changing your search or selected filter.
+                  {bookings.length === 0
+                    ? "You haven't placed any service bookings yet."
+                    : "Try changing your search or selected filter."}
                 </p>
-                <button
-                  onClick={() => {
-                    setSearch("");
-                    setActiveFilter("All");
-                  }}
-                  className="mt-5 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
-                >
-                  Clear Filters
-                </button>
+                {bookings.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setActiveFilter("all");
+                    }}
+                    className="mt-5 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+                  >
+                    Clear Filters
+                  </button>
+                )}
               </div>
             )}
           </div>

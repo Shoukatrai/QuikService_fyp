@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import axios from "axios";
@@ -15,6 +15,7 @@ import {
   Clock,
   DollarSign,
   Layers,
+  Tag,
   Wrench,
   Zap,
   Sparkles,
@@ -27,10 +28,11 @@ import SellerLayout from "../../components/seller/SellerLayout";
 const API_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
-const CATEGORY_OPTIONS = [
+// Hardcoded Main Categories
+const MAIN_CATEGORIES = [
+  { label: "Home Cleaning", value: "Home Cleaning", icon: "sparkles" },
   { label: "Plumbing", value: "Plumbing", icon: "wrench" },
   { label: "Electrical", value: "Electrical", icon: "zap" },
-  { label: "Home Cleaning", value: "Home Cleaning", icon: "sparkles" },
   { label: "Carpentry", value: "Carpentry", icon: "hammer" },
   { label: "Painting", value: "Painting", icon: "paintbrush" },
   { label: "Moving & Shifting", value: "Moving", icon: "truck" },
@@ -48,36 +50,102 @@ const ICON_MAP = {
 
 const DEFAULT_FORM_VALUES = {
   title: "",
-  category: "Plumbing",
+  category: "Home Cleaning",
+  subCategory: "",
   price: "",
   duration: "1–2 hrs",
   description: "",
   isActive: true,
 };
 
-function ServiceCategoryIcon({ categoryName, iconKey, className = "h-5 w-5" }) {
-  const matchedCat = CATEGORY_OPTIONS.find(
-    (c) => c.value.toLowerCase() === (categoryName || "").toLowerCase(),
+function normalizeKey(str) {
+  return String(str || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
+function getMainCategoryIconKey(categoryName) {
+  const matched = MAIN_CATEGORIES.find(
+    (c) => normalizeKey(c.value) === normalizeKey(categoryName),
   );
-  const resolvedKey = iconKey || matchedCat?.icon || "layers";
-  const IconComponent = ICON_MAP[resolvedKey] || Layers;
+  return matched?.icon || "layers";
+}
+
+function ServiceCategoryIcon({ categoryName, className = "h-5 w-5" }) {
+  const iconKey = getMainCategoryIconKey(categoryName);
+  const IconComponent = ICON_MAP[iconKey] || Layers;
   return <IconComponent className={className} />;
+}
+
+function extractSubNames(rawSubs) {
+  if (!Array.isArray(rawSubs)) return [];
+  return rawSubs
+    .filter((sub) => sub && sub.isActive !== false)
+    .map((sub) => {
+      if (typeof sub === "string") return sub.trim();
+      return String(sub.name || sub.title || sub.label || "").trim();
+    })
+    .filter(Boolean);
+}
+
+function buildDynamicSubcategoryMap(rawList) {
+  const map = {};
+  for (const cat of MAIN_CATEGORIES) {
+    map[normalizeKey(cat.value)] = [];
+  }
+
+  if (!Array.isArray(rawList)) return map;
+
+  for (const item of rawList) {
+    if (!item || item.isActive === false) continue;
+
+    // 1) Agar document mein parentCategory field hai (e.g. { name: "AC Repair", parentCategory: "Electrical" })
+    const parentKey = normalizeKey(
+      item.parentCategory || item.category || item.categoryName,
+    );
+    const itemName = String(
+      item.subCategoryName ||
+        item.subcategoryName ||
+        item.name ||
+        item.title ||
+        "",
+    ).trim();
+
+    if (parentKey && map[parentKey] && itemName) {
+      map[parentKey] = Array.from(new Set([...map[parentKey], itemName]));
+    }
+
+    // 2) Agar category object ke andar nested subcategories array hai
+    const nestedSubs = extractSubNames(
+      item.subcategories || item.subCategories || item.subs,
+    );
+    const catKey = normalizeKey(item.name || item.title || item.category);
+    if (catKey && map[catKey] && nestedSubs.length > 0) {
+      map[catKey] = Array.from(new Set([...map[catKey], ...nestedSubs]));
+    }
+  }
+
+  return map;
 }
 
 function normalizeService(srv, idx = 0) {
   return {
     id: srv._id || srv.id || `SRV-${idx + 1}`,
     title: srv.title || srv.name || "Untitled Service",
-    category: srv.category || "General",
+    category: srv.category || "Home Cleaning",
+    subCategory: srv.subCategory || srv.subcategory || "",
     price: Number(srv.price) || 0,
     duration: srv.duration || "1–2 hrs",
     description: srv.description || "",
-    icon: srv.icon,
     isActive: typeof srv.isActive === "boolean" ? srv.isActive : true,
   };
 }
 
 const ProviderMyServices = () => {
+  const [subCategoryMap, setSubCategoryMap] = useState(() =>
+    buildDynamicSubcategoryMap([]),
+  );
   const [services, setServices] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [togglingId, setTogglingId] = useState(null);
@@ -89,6 +157,7 @@ const ProviderMyServices = () => {
     handleSubmit,
     reset,
     watch,
+    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -96,6 +165,28 @@ const ProviderMyServices = () => {
   });
 
   const watchedCategory = watch("category");
+
+  const availableSubcategories = useMemo(() => {
+    return subCategoryMap[normalizeKey(watchedCategory)] || [];
+  }, [subCategoryMap, watchedCategory]);
+
+  const fetchDynamicSubcategories = useCallback(async (headers) => {
+    const endpoints = [`${API_URL}/categories/get`];
+    for (const url of endpoints) {
+      try {
+        const res = await axios.get(url, { headers });
+        const rawList =
+          res.data?.categories ||
+          res.data?.subcategories ||
+          res.data?.data ||
+          (Array.isArray(res.data) ? res.data : []);
+        setSubCategoryMap(buildDynamicSubcategoryMap(rawList));
+        return;
+      } catch {
+        // Try next endpoint
+      }
+    }
+  }, []);
 
   const fetchMyServices = useCallback(async () => {
     const token = Cookies.get("token");
@@ -105,17 +196,19 @@ const ProviderMyServices = () => {
       return;
     }
 
+    const headers = { Authorization: `Bearer ${token}` };
     setIsLoading(true);
+
     try {
-      const res = await axios.get(`${API_URL}/provider/services`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const list = res.data?.services || res.data;
-      if (Array.isArray(list)) {
-        setServices(list.map((srv, idx) => normalizeService(srv, idx)));
-      } else {
-        setServices([]);
-      }
+      await fetchDynamicSubcategories(headers);
+
+      const res = await axios.get(`${API_URL}/provider/services`, { headers });
+      const list = res.data?.services || res.data?.data || res.data;
+      setServices(
+        Array.isArray(list)
+          ? list.map((srv, idx) => normalizeService(srv, idx))
+          : [],
+      );
     } catch (err) {
       console.error("Error fetching provider services:", err);
       setServices([]);
@@ -125,14 +218,21 @@ const ProviderMyServices = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [fetchDynamicSubcategories]);
 
   useEffect(() => {
     fetchMyServices();
   }, [fetchMyServices]);
 
   const openModal = () => {
-    reset(DEFAULT_FORM_VALUES);
+    const defaultCat = MAIN_CATEGORIES[0].value;
+    const defaultSubs = subCategoryMap[normalizeKey(defaultCat)] || [];
+
+    reset({
+      ...DEFAULT_FORM_VALUES,
+      category: defaultCat,
+      subCategory: defaultSubs[0] || "",
+    });
     setIsModalOpen(true);
   };
 
@@ -142,21 +242,40 @@ const ProviderMyServices = () => {
     reset(DEFAULT_FORM_VALUES);
   };
 
+  const handleCategoryChange = (e) => {
+    const nextCategory = e.target.value;
+    setValue("category", nextCategory, { shouldValidate: true });
+
+    const nextSubs = subCategoryMap[normalizeKey(nextCategory)] || [];
+    setValue("subCategory", nextSubs[0] || "", { shouldValidate: true });
+  };
+
   const onSubmitService = async (data) => {
     const trimmedTitle = data.title.trim();
     const trimmedDesc = (data.description || "").trim();
+    const trimmedSubCat = (data.subCategory || "").trim();
     const numericPrice = Number(data.price);
+
+    if (availableSubcategories.length > 0 && !trimmedSubCat) {
+      setError("subCategory", {
+        type: "manual",
+        message: "Please select a subcategory.",
+      });
+      return;
+    }
 
     const duplicate = services.some(
       (s) =>
         s.title.toLowerCase() === trimmedTitle.toLowerCase() &&
-        s.category.toLowerCase() === data.category.toLowerCase(),
+        normalizeKey(s.category) === normalizeKey(data.category) &&
+        (s.subCategory || "").toLowerCase() === trimmedSubCat.toLowerCase(),
     );
 
     if (duplicate) {
       setError("title", {
         type: "manual",
-        message: "You already have a service with this title in this category.",
+        message:
+          "You already have a service with this title in this category/subcategory.",
       });
       return;
     }
@@ -167,23 +286,22 @@ const ProviderMyServices = () => {
       return;
     }
 
-    const matchedCat = CATEGORY_OPTIONS.find((c) => c.value === data.category);
-
     const payload = {
       title: trimmedTitle,
       category: data.category,
+      subCategory: trimmedSubCat,
       price: numericPrice,
       duration: (data.duration || "1–2 hrs").trim(),
       description: trimmedDesc,
-      icon: matchedCat?.icon || "layers",
+      icon: getMainCategoryIconKey(data.category),
       isActive: Boolean(data.isActive),
     };
 
     try {
-      const res = await axios.post(`${API_URL}/provider/services`, payload, {
+      const res = await axios.post(`${API_URL}/provider/create`, payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const apiSrv = res.data?.service || res.data;
+      const apiSrv = res.data?.service || res.data?.data || res.data;
       const createdService = normalizeService(
         apiSrv?.title || apiSrv?.name ? apiSrv : payload,
       );
@@ -244,6 +362,7 @@ const ProviderMyServices = () => {
     return (
       srv.title.toLowerCase().includes(q) ||
       srv.category.toLowerCase().includes(q) ||
+      (srv.subCategory || "").toLowerCase().includes(q) ||
       srv.description.toLowerCase().includes(q)
     );
   });
@@ -369,7 +488,6 @@ const ProviderMyServices = () => {
                           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
                             <ServiceCategoryIcon
                               categoryName={service.category}
-                              iconKey={service.icon}
                             />
                           </div>
 
@@ -394,12 +512,20 @@ const ProviderMyServices = () => {
                           </span>
                         </div>
 
-                        <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-brand-700">
-                          <Layers size={13} />
-                          <span>{service.category}</span>
+                        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-brand-700">
+                          <span className="inline-flex items-center gap-1">
+                            <Layers size={13} />
+                            {service.category}
+                          </span>
+                          {service.subCategory && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-brand-700">
+                              <Tag size={11} />
+                              {service.subCategory}
+                            </span>
+                          )}
                         </div>
 
-                        <h3 className="mt-1 text-lg font-bold text-ink-900">
+                        <h3 className="mt-1.5 text-lg font-bold text-ink-900">
                           {service.title}
                         </h3>
 
@@ -538,10 +664,11 @@ const ProviderMyServices = () => {
                         id="service-category"
                         {...register("category", {
                           required: "Category is required.",
+                          onChange: handleCategoryChange,
                         })}
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-ink-900 focus:border-brand-500 focus:bg-white focus:outline-none"
                       >
-                        {CATEGORY_OPTIONS.map((cat) => (
+                        {MAIN_CATEGORIES.map((cat) => (
                           <option key={cat.value} value={cat.value}>
                             {cat.label}
                           </option>
@@ -550,6 +677,38 @@ const ProviderMyServices = () => {
                     </div>
                   </div>
 
+                  <div>
+                    <label
+                      htmlFor="service-subcategory"
+                      className="block text-xs font-bold uppercase tracking-wide text-slate-700"
+                    >
+                      Subcategory {availableSubcategories.length > 0 ? "*" : ""}
+                    </label>
+                    <select
+                      id="service-subcategory"
+                      disabled={availableSubcategories.length === 0}
+                      {...register("subCategory")}
+                      className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-ink-900 focus:border-brand-500 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {availableSubcategories.length > 0 ? (
+                        availableSubcategories.map((sub) => (
+                          <option key={sub} value={sub}>
+                            {sub}
+                          </option>
+                        ))
+                      ) : (
+                        <option value="">No subcategories in DB</option>
+                      )}
+                    </select>
+                    {errors.subCategory && (
+                      <p className="mt-1 text-xs font-semibold text-red-600">
+                        {errors.subCategory.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor="service-price"
@@ -579,32 +738,32 @@ const ProviderMyServices = () => {
                       </p>
                     )}
                   </div>
-                </div>
 
-                <div>
-                  <label
-                    htmlFor="service-duration"
-                    className="block text-xs font-bold uppercase tracking-wide text-slate-700"
-                  >
-                    Estimated Duration
-                  </label>
-                  <input
-                    id="service-duration"
-                    type="text"
-                    placeholder="e.g. 1–2 hrs, half day"
-                    {...register("duration", {
-                      maxLength: {
-                        value: 50,
-                        message: "Duration cannot exceed 50 characters.",
-                      },
-                    })}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
-                  />
-                  {errors.duration && (
-                    <p className="mt-1 text-xs font-semibold text-red-600">
-                      {errors.duration.message}
-                    </p>
-                  )}
+                  <div>
+                    <label
+                      htmlFor="service-duration"
+                      className="block text-xs font-bold uppercase tracking-wide text-slate-700"
+                    >
+                      Estimated Duration
+                    </label>
+                    <input
+                      id="service-duration"
+                      type="text"
+                      placeholder="e.g. 1–2 hrs, half day"
+                      {...register("duration", {
+                        maxLength: {
+                          value: 50,
+                          message: "Duration cannot exceed 50 characters.",
+                        },
+                      })}
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
+                    />
+                    {errors.duration && (
+                      <p className="mt-1 text-xs font-semibold text-red-600">
+                        {errors.duration.message}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <div>

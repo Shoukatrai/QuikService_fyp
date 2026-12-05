@@ -21,6 +21,7 @@ import {
   ProviderMyServices,
   ProviderReviews,
   SellerDashboard,
+  ServiceDetails,
   Settings,
   Signup,
 } from "./pages";
@@ -73,6 +74,7 @@ const App = () => {
             <Route path="/customer/messages" element={<Messages />} />
             <Route path="/customer/reviews" element={<MyReviews />} />
             <Route path="/customer/settings" element={<Settings />} />
+            <Route path="/customer/services/:id" element={<ServiceDetails />} />
           </Route>
         </Routes>
       </ThemeProvider>

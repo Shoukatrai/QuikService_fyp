@@ -1,4 +1,3 @@
-
 import { Link, useLocation } from "react-router-dom";
 
 import {
@@ -16,6 +15,7 @@ import {
   LogOut,
   X,
 } from "lucide-react";
+import { handleSignOut } from "../../utils/auth";
 
 const navigation = [
   {
@@ -107,10 +107,8 @@ const SellerSidebar = ({ isOpen, onClose }) => {
           ${isOpen ? "translate-x-0" : "-translate-x-full"}
         `}
       >
-
         {/* Logo */}
         <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-slate-100 px-6">
-
           <Link
             to="/seller/dashboard"
             onClick={onClose}
@@ -140,21 +138,17 @@ const SellerSidebar = ({ isOpen, onClose }) => {
           >
             <X size={20} />
           </button>
-
         </div>
 
         {/* Navigation */}
         <nav className="flex-1 space-y-8 overflow-y-auto px-4 py-7">
-
           {navigation.map((group) => (
             <div key={group.title}>
-
               <p className="mb-3 px-3 text-[11px] font-bold tracking-[0.15em] text-slate-400">
                 {group.title}
               </p>
 
               <div className="space-y-1">
-
                 {group.items.map((item) => {
                   const Icon = item.icon;
 
@@ -196,33 +190,34 @@ const SellerSidebar = ({ isOpen, onClose }) => {
                     </Link>
                   );
                 })}
-
               </div>
             </div>
           ))}
-
         </nav>
 
         {/* Footer */}
         <div className="shrink-0 border-t border-slate-100 p-4">
-
           <div className="mb-3 rounded-xl bg-brand-50 p-3">
             <p className="text-xs font-bold text-brand-700">
               Grow Your Business
             </p>
 
             <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-              Keep your services updated and respond to customer requests quickly.
+              Keep your services updated and respond to customer requests
+              quickly.
             </p>
           </div>
 
-          <button className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-600 transition hover:bg-red-50 hover:text-red-600">
+          <button
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-600 transition hover:bg-red-50 hover:text-red-600"
+            onClick={() => {
+              handleSignOut(null, { redirectTo: "/login", callApi: true });
+            }}
+          >
             <LogOut size={19} />
             Sign Out
           </button>
-
         </div>
-
       </aside>
     </>
   );

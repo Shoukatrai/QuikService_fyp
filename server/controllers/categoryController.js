@@ -1,7 +1,5 @@
 import Category from "../models/Category.js";
 
-// GET /api/categories
-// Public: active categories return karta hai; ?all=true ho to saari categories
 export const getCategories = async (req, res) => {
   try {
     const includeAll = req.query.all === "true";
@@ -23,11 +21,21 @@ export const getCategories = async (req, res) => {
   }
 };
 
-// POST /api/admin/categories
-// Admin only: nayi category create karta hai
+const ALLOWED_MAIN_CATEGORIES = [
+  "Home Cleaning",
+  "Plumbing",
+  "Electrical",
+  "Carpentry",
+  "Painting",
+  "Moving",
+];
+
+
+
 export const createCategory = async (req, res) => {
   try {
     const name = req.body.name?.trim();
+    const parentCategory = req.body.parentCategory?.trim();
     const description = (req.body.description || "").trim();
     const icon = (req.body.icon || "layers").trim();
     const isActive =
@@ -36,23 +44,46 @@ export const createCategory = async (req, res) => {
     if (!name) {
       return res.status(400).json({
         success: false,
-        message: "Category name is required.",
+        message: "Subcategory name is required.",
+      });
+    }
+
+    if (!parentCategory) {
+      return res.status(400).json({
+        success: false,
+        message: "Main category (parentCategory) is required.",
+      });
+    }
+
+    const matchedMain = ALLOWED_MAIN_CATEGORIES.find(
+      (cat) => cat.toLowerCase() === parentCategory.toLowerCase(),
+    );
+
+    if (!matchedMain) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid main category. Allowed: ${ALLOWED_MAIN_CATEGORIES.join(", ")}`,
       });
     }
 
     const existing = await Category.findOne({
+      parentCategory: {
+        $regex: `^${escapeRegex(matchedMain)}$`,
+        $options: "i",
+      },
       name: { $regex: `^${escapeRegex(name)}$`, $options: "i" },
     });
 
     if (existing) {
       return res.status(409).json({
         success: false,
-        message: "A category with this name already exists.",
+        message: `Subcategory "${name}" already exists under ${matchedMain}.`,
       });
     }
 
     const category = await Category.create({
       name,
+      parentCategory: matchedMain,
       description,
       icon,
       isActive,
@@ -60,20 +91,20 @@ export const createCategory = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: "Category created successfully.",
+      message: "Subcategory created successfully.",
       category,
     });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "A category with this name already exists.",
+        message: "This subcategory already exists in this category.",
       });
     }
     console.error("createCategory error:", error);
     return res.status(500).json({
       success: false,
-      message: "Failed to create category.",
+      message: "Failed to create subcategory.",
     });
   }
 };

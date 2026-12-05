@@ -1,8 +1,7 @@
 import mongoose from "mongoose";
 import Service from "../models/Service.js";
+import User from "../models/User.js";
 
-// GET /api/provider/services
-// Logged-in provider ki apni services return karta hai
 export const getMyServices = async (req, res) => {
   try {
     const providerId = req.user.id;
@@ -41,60 +40,119 @@ export const getMyServices = async (req, res) => {
     });
   }
 };
-
-// POST /api/provider/services
-// Logged-in provider ke liye nayi service create karta hai
-export const createMyService = async (req, res) => {
+const MAIN_CATEGORY_MAP = {
+  "home cleaning": { name: "Home Cleaning", icon: "sparkles" },
+  plumbing: { name: "Plumbing", icon: "wrench" },
+  electrical: { name: "Electrical", icon: "zap" },
+  carpentry: { name: "Carpentry", icon: "hammer" },
+  painting: { name: "Painting", icon: "paintbrush" },
+  moving: { name: "Moving", icon: "truck" },
+};
+export const createService = async (req, res) => {
   try {
-    const providerId = req.user.id;
-    const title = req.body.title?.trim();
-    const category = req.body.category?.trim();
-    const price = Number(req.body.price);
-    const duration = (req.body.duration || "1–2 hrs").trim();
-    const description = (req.body.description || "").trim();
-    const icon = (req.body.icon || "layers").trim();
+    const authUserId = req.user?._id || req.user?.id;
+    if (!authUserId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please sign in again.",
+      });
+    }
+
+    const provider = await User.findById(authUserId).select("role isVerified");
+    if (!provider) {
+      return res.status(404).json({
+        success: false,
+        message: "Provider account not found.",
+      });
+    }
+
+    if (provider.role !== "provider" && provider.role !== "seller") {
+      return res.status(403).json({
+        success: false,
+        message: "Only service providers can create services.",
+      });
+    }
+
+    if (provider.isVerified === false) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Your provider account must be verified before adding services.",
+      });
+    }
+
+    const title = String(req.body.title || "").trim();
+    const rawCategory = String(req.body.category || "").trim();
+    const subCategory = String(
+      req.body.subCategory || req.body.subcategory || "",
+    ).trim();
+    const numericPrice = Number(req.body.price);
+    const duration = String(req.body.duration || "1–2 hrs").trim() || "1–2 hrs";
+    const description = String(req.body.description || "").trim();
     const isActive =
       typeof req.body.isActive === "boolean" ? req.body.isActive : true;
 
-    if (!title) {
+    if (title.length < 2) {
       return res.status(400).json({
         success: false,
-        message: "Service title is required.",
+        message: "Service title must be at least 2 characters.",
       });
     }
 
-    if (!category) {
+    const categoryMeta = MAIN_CATEGORY_MAP[rawCategory.toLowerCase()];
+    if (!categoryMeta) {
       return res.status(400).json({
         success: false,
-        message: "Service category is required.",
+        message: `Invalid category. Allowed categories: ${Object.values(
+          MAIN_CATEGORY_MAP,
+        )
+          .map((c) => c.name)
+          .join(", ")}`,
       });
     }
 
-    if (!Number.isFinite(price) || price <= 0) {
+    if (!Number.isFinite(numericPrice) || numericPrice < 1) {
       return res.status(400).json({
         success: false,
-        message: "Enter a valid price greater than 0.",
+        message: "Price must be a valid number greater than 0.",
       });
     }
 
     const duplicate = await Service.findOne({
-      providerId,
+      providerId: provider._id,
+      category: categoryMeta.name,
+      subCategory: { $regex: `^${escapeRegex(subCategory)}$`, $options: "i" },
       title: { $regex: `^${escapeRegex(title)}$`, $options: "i" },
-      category: { $regex: `^${escapeRegex(category)}$`, $options: "i" },
     });
 
     if (duplicate) {
       return res.status(409).json({
         success: false,
-        message: "You already have a service with this title in this category.",
+        message:
+          "You already have a service with this title in this category and subcategory.",
       });
     }
 
+    const allowedIcons = [
+      "wrench",
+      "zap",
+      "sparkles",
+      "hammer",
+      "paintbrush",
+      "truck",
+      "layers",
+    ];
+    const requestedIcon = String(req.body.icon || "").trim();
+    const icon = allowedIcons.includes(requestedIcon)
+      ? requestedIcon
+      : categoryMeta.icon;
+
     const service = await Service.create({
-      providerId,
+      providerId: provider._id,
       title,
-      category,
-      price,
+      category: categoryMeta.name,
+      subCategory,
+      price: numericPrice,
       duration,
       description,
       icon,
@@ -107,7 +165,14 @@ export const createMyService = async (req, res) => {
       service,
     });
   } catch (error) {
-    console.error("createMyService error:", error);
+    if (error.name === "ValidationError") {
+      const firstError = Object.values(error.errors)[0]?.message;
+      return res.status(400).json({
+        success: false,
+        message: firstError || "Validation failed.",
+      });
+    }
+    console.error("createService error:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to create service.",
@@ -115,8 +180,6 @@ export const createMyService = async (req, res) => {
   }
 };
 
-// PATCH /api/provider/services/:id
-// Sirf service ka owner (provider) apni service update ya enable/disable kar sakta hai
 export const updateMyService = async (req, res) => {
   try {
     const { id } = req.params;

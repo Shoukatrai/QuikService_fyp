@@ -9,7 +9,7 @@ import { protect, authorizeRoles } from "../middleware/authMiddleware.js";
 const router = express.Router();
 
 // Public route
-router.get("/get", getCategories);
+router.get("/get", protect, getCategories);
 
 // Admin routes
 router.post(

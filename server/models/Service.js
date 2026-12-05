@@ -21,6 +21,12 @@ const serviceSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    subCategory: {
+      type: String,
+      trim: true,
+      maxlength: [80, "Subcategory cannot exceed 80 characters"],
+      default: "",
+    },
     price: {
       type: Number,
       required: [true, "Price is required"],
@@ -53,7 +59,7 @@ const serviceSchema = new mongoose.Schema(
   },
 );
 
-serviceSchema.index({ providerId: 1, title: 1, category: 1 });
+serviceSchema.index({ providerId: 1, title: 1, category: 1, subCategory: 1 });
 
 const Service = mongoose.model("Service", serviceSchema);
 export default Service;

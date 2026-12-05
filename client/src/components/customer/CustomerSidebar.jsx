@@ -12,6 +12,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { handleSignOut } from "../../utils/auth";
 
 const navigation = [
   {
@@ -182,6 +183,9 @@ const CustomerSidebar = ({ isOpen, onClose }) => {
 
           <button
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-600 transition hover:bg-red-50 hover:text-red-600"
+          onClick={() => {
+              handleSignOut(null, { redirectTo: "/login", callApi: true });
+            }}
           >
             <LogOut size={19} />
             Sign Out

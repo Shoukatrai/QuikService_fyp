@@ -1,4 +1,9 @@
 import Service from "../models/Service.js";
+import User from "../models/User.js";
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 export const getPublicServices = async (req, res) => {
   try {

@@ -7,6 +7,7 @@ import Dashboard from "./customer/Dashboard";
 import Messages from "./customer/Messages";
 import MyBookings from "./customer/MyBookings";
 import MyReviews from "./customer/MyReviews";
+import ServiceDetails from "./customer/ServiceDetails";
 import Settings from "./customer/Settings";
 import GetStarted from "./GetStarted";
 import Home from "./Home";
@@ -19,6 +20,7 @@ import ProviderEarnings from "./seller/ProviderEarnings";
 import ProviderMyServices from "./seller/ProviderMyServices";
 import ProviderReviews from "./seller/ProviderReviews";
 import Signup from "./Signup";
+
 export {
   Home,
   Login,
@@ -41,4 +43,5 @@ export {
   ProviderEarnings,
   ProviderReviews,
   ProviderAvailability,
+  ServiceDetails,
 };

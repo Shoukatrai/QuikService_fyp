@@ -21,58 +21,19 @@ import AdminLayout from "../../components/admin/AdminLayout";
 const API_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
-const INITIAL_PROVIDERS = [
-  {
-    id: "PV-101",
-    name: "Ahmed Khan",
-    email: "ahmed@example.com",
-    category: "Plumbing",
-    cnic: "42101-1234567-1",
-    isVerified: false,
-    status: "pending",
-    date: "Dec 01, 2026",
-  },
-  {
-    id: "PV-102",
-    name: "Usman Ali",
-    email: "usman@example.com",
-    category: "Electrical",
-    cnic: "42201-7654321-3",
-    isVerified: false,
-    status: "pending",
-    date: "Dec 02, 2026",
-  },
-  {
-    id: "PV-103",
-    name: "Bilal Tariq",
-    email: "bilal@example.com",
-    category: "Home Cleaning",
-    cnic: "42301-9876543-5",
-    isVerified: true,
-    status: "approved",
-    date: "Nov 28, 2026",
-  },
-  {
-    id: "PV-104",
-    name: "Kamran Raza",
-    email: "kamran@example.com",
-    category: "Carpentry",
-    cnic: "42401-5554433-7",
-    isVerified: false,
-    status: "rejected",
-    date: "Nov 25, 2026",
-  },
-];
-
 function normalizeProvider(p, index = 0) {
   const details = p.providerDetails || {};
-  const isVerified =
-    typeof p.isVerified === "boolean"
-      ? p.isVerified
-      : Boolean(details.isVerified);
+  const rawStatus =
+    p.verificationStatus || details.verificationStatus || p.status;
 
-  const status =
-    p.verificationStatus || p.status || (isVerified ? "approved" : "pending");
+  const isVerified =
+    rawStatus === "approved" ||
+    (rawStatus !== "rejected" &&
+      (typeof p.isVerified === "boolean"
+        ? p.isVerified
+        : Boolean(details.isVerified)));
+
+  const status = rawStatus || (isVerified ? "approved" : "pending");
 
   return {
     id: p._id || p.id || `PV-${100 + index}`,
@@ -120,15 +81,18 @@ function StatusBadge({ status, isVerified }) {
 }
 
 const AdminProviders = () => {
-  const [providers, setProviders] = useState(INITIAL_PROVIDERS);
-  const [isLoading, setIsLoading] = useState(false);
+  const [providers, setProviders] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterTab, setFilterTab] = useState("all"); // all | pending | approved | rejected
 
   const fetchProviders = useCallback(async () => {
     const token = Cookies.get("token");
-    if (!token) return;
+    if (!token) {
+      setIsLoading(false);
+      return;
+    }
 
     setIsLoading(true);
     try {
@@ -156,6 +120,11 @@ const AdminProviders = () => {
   const handleDecision = async (provider, decision) => {
     const nextVerified = decision === "approved";
     const token = Cookies.get("token");
+    if (!token) {
+      toast.error("Please sign in again.");
+      return;
+    }
+
     const previousProviders = providers;
 
     setUpdatingId(provider.id);
@@ -167,29 +136,33 @@ const AdminProviders = () => {
       ),
     );
 
-    if (token) {
-      try {
-        await axios.patch(
-          `${API_URL}/admin/providers/${provider.id}/verification`,
-          { status: decision, isVerified: nextVerified },
-          { headers: { Authorization: `Bearer ${token}` } },
-        );
-      } catch (err) {
-        console.error("Error updating provider verification:", err);
-        setProviders(previousProviders);
-        setUpdatingId(null);
-        toast.error(
-          err.response?.data?.message ||
-            "Could not update provider verification status.",
-        );
-        return;
-      }
-    }
+    try {
+      const res = await axios.patch(
+        `${API_URL}/admin/providers/${provider.id}/verification`,
+        { status: decision, isVerified: nextVerified },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
 
-    setUpdatingId(null);
-    toast[decision === "approved" ? "success" : "info"](
-      `${provider.name} ${decision === "approved" ? "approved" : "rejected"}.`,
-    );
+      if (res.data?.provider) {
+        const updated = normalizeProvider(res.data.provider);
+        setProviders((prev) =>
+          prev.map((item) => (item.id === provider.id ? updated : item)),
+        );
+      }
+
+      toast[decision === "approved" ? "success" : "info"](
+        `${provider.name} ${decision === "approved" ? "approved" : "rejected"}.`,
+      );
+    } catch (err) {
+      console.error("Error updating provider verification:", err);
+      setProviders(previousProviders);
+      toast.error(
+        err.response?.data?.message ||
+          "Could not update provider verification status.",
+      );
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   const filteredProviders = providers.filter((p) => {
@@ -198,7 +171,6 @@ const AdminProviders = () => {
       (filterTab === "approved" && (p.isVerified || p.status === "approved")) ||
       (filterTab === "pending" &&
         !p.isVerified &&
-        p.status !== "rejected" &&
         p.status === "pending") ||
       (filterTab === "rejected" && p.status === "rejected");
 
@@ -220,6 +192,9 @@ const AdminProviders = () => {
   ).length;
   const pendingCount = providers.filter(
     (p) => !p.isVerified && p.status === "pending",
+  ).length;
+  const rejectedCount = providers.filter(
+    (p) => p.status === "rejected",
   ).length;
 
   return (
@@ -267,7 +242,7 @@ const AdminProviders = () => {
               { key: "all", label: `All (${providers.length})` },
               { key: "pending", label: `Pending (${pendingCount})` },
               { key: "approved", label: `Verified (${verifiedCount})` },
-              { key: "rejected", label: "Rejected" },
+              { key: "rejected", label: `Rejected (${rejectedCount})` },
             ].map((tab) => {
               const active = filterTab === tab.key;
               return (
@@ -309,7 +284,11 @@ const AdminProviders = () => {
 
         {/* Providers Grid */}
         <section>
-          {filteredProviders.length === 0 ? (
+          {isLoading && providers.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+              Loading service providers...
+            </div>
+          ) : filteredProviders.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
               <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-600">
                 <BriefcaseBusiness size={22} />

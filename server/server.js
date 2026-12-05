@@ -16,8 +16,7 @@ import categoryRoutes from "./routes/categoryRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import providerRoutes from "./routes/providerRoutes.js";
 import serviceRoutes from "./routes/serviceRoutes.js";
-import { getPublicCategories } from "./controllers/serviceController.js";
-
+import providerBookingRoutes from "./routes/providerBookingRouter.js";
 const app = express();
 app.use(
   cors({
@@ -38,12 +37,14 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/booking", bookingRoutes);
 // app.use("/api/bookings", bookingRoutes);
 // app.use("/api/chat", chatRoutes);
-// app.use("/api/categories", categoryRoutes);
-// app.use("/api/admin", adminRoutes);
-// app.use("/api/provider", providerRoutes);
-// app.use("/api/services", serviceRoutes);
+app.use("/api/categories", categoryRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/provider", providerRoutes);
+app.use("/api/provider", providerBookingRoutes);
+app.use("/api/services", serviceRoutes);
 // app.get("/api/categories", getPublicCategories);
 
 // 404 Handler

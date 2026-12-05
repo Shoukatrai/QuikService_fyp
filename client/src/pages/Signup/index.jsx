@@ -287,7 +287,7 @@ export default function Signup() {
 
         <OrDivider />
 
-        <GoogleButton />
+        <GoogleButton/>
       </form>
     </AuthLayout>
   );

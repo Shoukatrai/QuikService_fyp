@@ -12,16 +12,18 @@ import Settings from "./customer/Settings";
 import GetStarted from "./GetStarted";
 import Home from "./Home";
 import Login from "./auth/Login";
-import SellerDashboard from "./seller/Dashboard";
-import ProviderActiveJobs from "./seller/ProviderActiveJobs";
-import ProviderAvailability from "./seller/ProviderAvailability";
-import ProviderBookings from "./seller/ProviderBookings";
-import ProviderEarnings from "./seller/ProviderEarnings";
-import ProviderMyServices from "./seller/ProviderMyServices";
-import ProviderReviews from "./seller/ProviderReviews";
+import SellerDashboard from "./provider/Dashboard";
+import ProviderActiveJobs from "./provider/ProviderActiveJobs";
+import ProviderAvailability from "./provider/ProviderAvailability";
+import ProviderBookings from "./provider/ProviderBookings";
+import ProviderEarnings from "./provider/ProviderEarnings";
+import ProviderMyServices from "./provider/ProviderMyServices";
+import ProviderReviews from "./provider/ProviderReviews";
 import Signup from "./auth/Signup";
 import ForgotPassword from "./auth/ForgotPassword";
 import ResetPassword from "./auth/ResetPassword";
+import CustomerBookingDetails from "./customer/CustomerBookingDetails";
+
 export {
   Home,
   Login,
@@ -47,4 +49,5 @@ export {
   ServiceDetails,
   ForgotPassword,
   ResetPassword,
+  CustomerBookingDetails,
 };

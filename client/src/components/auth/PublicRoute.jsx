@@ -19,8 +19,7 @@ function getRoleHomePath(role) {
     case "admin":
       return "/admin/dashboard";
     case "provider":
-    case "seller":
-      return "/seller/dashboard";
+      return "/provider/dashboard";
     case "customer":
       return "/customer/dashboard";
     default:

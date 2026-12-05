@@ -7,6 +7,7 @@ import {
   AdminProviders,
   AdminVerification,
   BrowseServices,
+  CustomerBookingDetails,
   Dashboard,
   ForgotPassword,
   GetStarted,
@@ -82,6 +83,7 @@ const App = () => {
             <Route path="/customer/reviews" element={<MyReviews />} />
             <Route path="/customer/settings" element={<Settings />} />
             <Route path="/customer/services/:id" element={<ServiceDetails />} />
+            <Route path="/customer/bookings/:id" element={<CustomerBookingDetails />} />
           </Route>
         </Routes>
       </ThemeProvider>

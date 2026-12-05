@@ -193,3 +193,86 @@ export const updateBookingStatus = async (req, res) => {
     });
   }
 };
+
+export const getBookingById = async (req, res) => {
+  try {
+    const userId = req.user?._id || req.user?.id;
+    const booking = await Booking.findById(req.params.id)
+      .populate("customerId", "name email phone address")
+      .populate("providerId", "name email phone")
+      .populate("serviceId", "title category subCategory price duration");
+
+    if (!booking) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Booking not found." });
+    }
+
+    const isOwner =
+      String(booking.customerId?._id || booking.customerId) ===
+        String(userId) ||
+      String(booking.providerId?._id || booking.providerId) ===
+        String(userId) ||
+      req.user?.role === "admin";
+
+    if (!isOwner) {
+      return res
+        .status(403)
+        .json({ success: false, message: "Access denied." });
+    }
+
+    return res.status(200).json({ success: true, booking });
+  } catch (error) {
+    console.log("getBookingById error:", error);rs
+    return res
+      .status(500)
+      .json({ success: false, message: "Failed to fetch booking." });
+  }
+};
+
+export const cancelBookingByCustomer = async (req, res) => {
+  try {
+    const customerId = req.user?._id || req.user?.id;
+    const booking = await Booking.findById(req.params.id);
+
+    if (!booking) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Booking not found." });
+    }
+
+    if (String(booking.customerId) !== String(customerId)) {
+      return res
+        .status(403)
+        .json({ success: false, message: "Access denied." });
+    }
+
+    if (!["pending", "accepted"].includes(booking.status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot cancel booking in "${booking.status}" status.`,
+      });
+    }
+
+    booking.status = "cancelled";
+    booking.cancellationReason =
+      String(req.body.reason || "").trim() || "Cancelled by customer";
+
+    if (Array.isArray(booking.statusHistory)) {
+      booking.statusHistory.push({
+        status: "cancelled",
+        updatedBy: customerId,
+        role: "customer",
+        note: booking.cancellationReason,
+        timestamp: new Date(),
+      });
+    }
+
+    await booking.save();
+    return res.status(200).json({ success: true, booking });
+  } catch (error) {
+    return res
+      .status(500)
+      .json({ success: false, message: "Failed to cancel booking." });
+  }
+};

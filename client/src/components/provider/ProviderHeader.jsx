@@ -1,0 +1,289 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import Cookies from "js-cookie";
+import {
+  Search,
+  Bell,
+  ChevronDown,
+  Menu,
+  Store,
+  UserRound,
+  Settings,
+  LogOut,
+  ShieldCheck,
+  AlertTriangle,
+} from "lucide-react";
+import { handleSignOut } from "../../utils/auth";
+
+function getStoredUser() {
+  try {
+    const raw = Cookies.get("user") || localStorage.getItem("user");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function getInitials(name = "") {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+const ProviderHeader = ({
+  onMenuClick,
+  user: propUser,
+  searchQuery = "",
+  onSearchChange,
+}) => {
+  const [user, setUser] = useState(() => propUser || getStoredUser());
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [imgError, setImgError] = useState(false);
+  const [localSearch, setLocalSearch] = useState(searchQuery);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (propUser) {
+      setUser(propUser);
+      return;
+    }
+    const syncUser = () => setUser(getStoredUser());
+    syncUser();
+    window.addEventListener("storage", syncUser);
+    window.addEventListener("focus", syncUser);
+    return () => {
+      window.removeEventListener("storage", syncUser);
+      window.removeEventListener("focus", syncUser);
+    };
+  }, [propUser]);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [user?.avatar]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    const onClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onClickOutside);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onClickOutside);
+    };
+  }, []);
+
+  const isVerified = useMemo(
+    () =>
+      Boolean(
+        user?.isVerified ||
+        user?.verificationStatus === "approved" ||
+        user?.providerDetails?.isVerified,
+      ),
+    [user],
+  );
+
+  const displayName =
+    user?.businessName || user?.shopName || user?.name || "Provider Account";
+  const initials = getInitials(displayName);
+  const searchValue = onSearchChange ? searchQuery : localSearch;
+
+  const handleSearch = (e) => {
+    const val = e.target.value;
+    if (onSearchChange) {
+      onSearchChange(val);
+    } else {
+      setLocalSearch(val);
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-xl">
+      <div className="flex h-[76px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Left */}
+        <div className="flex flex-1 items-center gap-3">
+          <button
+            type="button"
+            onClick={onMenuClick}
+            className="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-ink-900 transition hover:bg-brand-100 hover:text-brand-700 lg:hidden"
+            aria-label="Open sidebar"
+          >
+            <Menu size={21} />
+          </button>
+
+          <div className="relative hidden w-full max-w-md sm:block">
+            <Search
+              size={19}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+
+            <input
+              type="text"
+              value={searchValue}
+              onChange={handleSearch}
+              placeholder="Search bookings, customers..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+            />
+          </div>
+        </div>
+
+        {/* Right */}
+        <div className="flex items-center gap-3 sm:gap-4">
+          <button
+            type="button"
+            aria-label="Notifications"
+            className="relative grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+          >
+            <Bell size={20} />
+
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent-500 ring-2 ring-white" />
+          </button>
+
+          <div className="hidden h-9 w-px bg-slate-200 sm:block" />
+
+          {/* Seller / Provider Profile & Menu */}
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-label="Provider profile menu"
+              className="flex items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-slate-50"
+            >
+              {/* Avatar / Profile Icon */}
+              {user?.avatar && !imgError ? (
+                <img
+                  src={user.avatar}
+                  alt={displayName}
+                  onError={() => setImgError(true)}
+                  className="h-10 w-10 rounded-xl object-cover ring-2 ring-brand-500/20"
+                />
+              ) : initials ? (
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-xs font-extrabold text-white shadow-lg shadow-brand-600/20">
+                  {initials}
+                </span>
+              ) : (
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/20">
+                  <Store size={20} />
+                </div>
+              )}
+
+              <div className="hidden text-left sm:block">
+                <div className="flex items-center gap-2">
+                  <p className="max-w-[150px] truncate text-sm font-bold text-ink-900">
+                    {displayName}
+                  </p>
+
+                  {isVerified ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                      <ShieldCheck size={11} />
+                      Verified
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200">
+                      <AlertTriangle size={11} />
+                      Unverified
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {user?.email ||
+                    (isVerified ? "Verified Provider" : "Verification Pending")}
+                </p>
+              </div>
+
+              <ChevronDown
+                size={16}
+                className={`hidden text-slate-400 transition-transform sm:block ${
+                  menuOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {/* Dropdown */}
+            {menuOpen && (
+              <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                <div className="border-b border-slate-100 px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-xs font-bold text-ink-900">
+                      {displayName}
+                    </p>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        isVerified
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-amber-50 text-amber-700"
+                      }`}
+                    >
+                      {isVerified ? "Verified" : "Unverified"}
+                    </span>
+                  </div>
+                  {user?.email && (
+                    <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                      {user.email}
+                    </p>
+                  )}
+                </div>
+
+                <Link
+                  to="/seller/profile"
+                  onClick={() => setMenuOpen(false)}
+                  className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                >
+                  <UserRound size={15} className="text-brand-600" />
+                  Profile
+                </Link>
+
+                <Link
+                  to="/seller/settings"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                >
+                  <Settings size={15} className="text-slate-500" />
+                  Settings
+                </Link>
+
+                {!isVerified && (
+                  <Link
+                    to="/provider/verification"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-50"
+                  >
+                    <ShieldCheck size={15} />
+                    Complete Verification
+                  </Link>
+                )}
+
+                <div className="my-1 border-t border-slate-100" />
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    handleSignOut(null, {
+                      redirectTo: "/login",
+                      callApi: true,
+                    });
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                >
+                  <LogOut size={15} />
+                  Sign Out
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+export default ProviderHeader;

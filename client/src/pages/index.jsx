@@ -23,6 +23,13 @@ import Signup from "./auth/Signup";
 import ForgotPassword from "./auth/ForgotPassword";
 import ResetPassword from "./auth/ResetPassword";
 import CustomerBookingDetails from "./customer/CustomerBookingDetails";
+import ProviderVerification from "./provider/ProviderVerification";
+import ProviderProfile from "./provider/ProviderProfile";
+import ProviderSettings from "./provider/ProviderSettings";
+import ProviderSupport from "./provider/ProviderSupport";
+import AdminSettings from "./admin/AdminSettings";
+import AdminSupport from "./admin/AdminSupport";
+import AdminProfile from "../components/admin/AdminProfile";
 
 export {
   Home,
@@ -50,4 +57,11 @@ export {
   ForgotPassword,
   ResetPassword,
   CustomerBookingDetails,
+  ProviderVerification,
+  ProviderProfile,
+  ProviderSettings,
+  ProviderSupport,
+  AdminSettings,
+  AdminSupport,
+  AdminProfile,
 };

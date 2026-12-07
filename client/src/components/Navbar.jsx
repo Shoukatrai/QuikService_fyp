@@ -1,7 +1,14 @@
-
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Moon, Sun } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import Cookies from "js-cookie";
+import {
+  Moon,
+  Sun,
+  LayoutDashboard,
+  User,
+  LogOut,
+  ChevronDown,
+} from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
 const NAV_LINKS = [
@@ -10,6 +17,46 @@ const NAV_LINKS = [
   { label: "How It Works", href: "#how-it-works" },
   { label: "Become a Provider", href: "#provider" },
 ];
+
+function getStoredUser() {
+  try {
+    const raw = Cookies.get("user") || localStorage.getItem("user");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function getDashboardRoute(role) {
+  switch (String(role || "").toLowerCase()) {
+    case "admin":
+      return "/admin/dashboard";
+    case "provider":
+    case "seller":
+      return "/seller/dashboard";
+    default:
+      return "/customer/dashboard";
+  }
+}
+
+function getProfileRoute(role) {
+  switch (String(role || "").toLowerCase()) {
+    case "admin":
+      return "/admin/profile";
+    case "provider":
+    case "seller":
+      return "/seller/profile";
+    default:
+      return "/customer/profile";
+  }
+}
+
+function getInitials(name = "") {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "U";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 const Icon = ({ children, className = "h-4 w-4" }) => (
   <svg
@@ -51,13 +98,58 @@ const Logo = () => (
   </a>
 );
 
+const UserAvatar = ({ user, size = "h-9 w-9 text-xs" }) => {
+  const [imgError, setImgError] = useState(false);
+
+  if (user?.avatar && !imgError) {
+    return (
+      <img
+        src={user.avatar}
+        alt={user.name || "User avatar"}
+        onError={() => setImgError(true)}
+        className={`${size} rounded-full object-cover ring-2 ring-brand-500/30`}
+      />
+    );
+  }
+
+  return (
+    <span
+      className={`${size} grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 font-bold text-white ring-2 ring-brand-500/20`}
+    >
+      {getInitials(user?.name)}
+    </span>
+  );
+};
+
 const Navbar = () => {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("#home");
+  const [user, setUser] = useState(() => getStoredUser());
 
+  const profileMenuRef = useRef(null);
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
+
+  const isLoggedIn = Boolean(
+    user && (user._id || user.id || user.email || Cookies.get("token")),
+  );
+  const dashboardUrl = getDashboardRoute(user?.role);
+  const profileUrl = getProfileRoute(user?.role);
+
+  // Sync auth state on mount, route change, or storage updates
+  useEffect(() => {
+    const syncUser = () => setUser(getStoredUser());
+    syncUser();
+    window.addEventListener("storage", syncUser);
+    window.addEventListener("focus", syncUser);
+    return () => {
+      window.removeEventListener("storage", syncUser);
+      window.removeEventListener("focus", syncUser);
+    };
+  }, []);
 
   // Scroll effect
   useEffect(() => {
@@ -66,21 +158,16 @@ const Navbar = () => {
     };
 
     onScroll();
-
-    window.addEventListener("scroll", onScroll, {
-      passive: true,
-    });
-
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Escape key and responsive menu
+  // Escape key, outside click, and responsive menu
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") {
         setOpen(false);
+        setProfileMenuOpen(false);
       }
     };
 
@@ -90,12 +177,23 @@ const Navbar = () => {
       }
     };
 
+    const onClickOutside = (e) => {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(e.target)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
+    document.addEventListener("mousedown", onClickOutside);
 
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("mousedown", onClickOutside);
     };
   }, []);
 
@@ -104,7 +202,17 @@ const Navbar = () => {
     setOpen(false);
   };
 
-  // Theme toggle button
+  const handleLogout = () => {
+    Cookies.remove("token");
+    Cookies.remove("user");
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setUser(null);
+    setProfileMenuOpen(false);
+    setOpen(false);
+    navigate("/login");
+  };
+
   const ThemeButton = ({ mobile = false }) => (
     <button
       type="button"
@@ -167,35 +275,110 @@ const Navbar = () => {
           </ul>
 
           {/* Desktop Actions */}
-          <div className="hidden items-center gap-2 justify-self-end xl:flex">
+          <div className="hidden items-center gap-2.5 justify-self-end xl:flex">
             <ThemeButton />
 
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-400"
-            >
-              <Icon>
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21a8 8 0 0 1 16 0" />
-              </Icon>
-              Login
-            </Link>
+            {isLoggedIn ? (
+              <div className="flex items-center gap-2">
+                <Link
+                  to={dashboardUrl}
+                  className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-4 py-2 text-sm font-bold text-white shadow-md shadow-brand-600/25 transition hover:bg-brand-700"
+                >
+                  <LayoutDashboard size={15} />
+                  Dashboard
+                </Link>
 
-            <span
-              className="mx-1 h-6 w-px bg-slate-200 dark:bg-slate-700"
-              aria-hidden="true"
-            />
+                {/* Profile Dropdown */}
+                <div className="relative" ref={profileMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setProfileMenuOpen((prev) => !prev)}
+                    aria-expanded={profileMenuOpen}
+                    aria-label="Open profile menu"
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-2.5 text-left transition hover:border-brand-400 hover:bg-brand-50/50 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-brand-500"
+                  >
+                    <UserAvatar user={user} size="h-8 w-8 text-xs" />
+                    <span className="max-w-[110px] truncate text-xs font-bold text-ink-900 dark:text-white">
+                      {user?.name?.split(" ")[0] || "Account"}
+                    </span>
+                    <ChevronDown
+                      size={14}
+                      className={`text-slate-500 transition-transform ${
+                        profileMenuOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
 
-            <Link
-              to="/get-started"
-              className="group inline-flex items-center gap-2 rounded-full bg-accent-500 px-5 py-2.5 text-sm font-bold text-ink-900 shadow-lg shadow-accent-500/40 transition-all hover:-translate-y-0.5 hover:bg-accent-400 hover:shadow-xl hover:shadow-accent-500/50"
-            >
-              Get Started
+                  {profileMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                      <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
+                        <p className="truncate text-xs font-bold text-ink-900 dark:text-white">
+                          {user?.name || "QuikService User"}
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-semibold capitalize text-brand-600 dark:text-brand-400">
+                          {user?.role || "customer"}
+                        </p>
+                      </div>
 
-              <Icon className="h-4 w-4 transition-transform group-hover:translate-x-0.5">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </Icon>
-            </Link>
+                      <Link
+                        to={dashboardUrl}
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        <LayoutDashboard size={15} className="text-brand-600" />
+                        Go to Dashboard
+                      </Link>
+
+                      <Link
+                        to={profileUrl}
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        <User size={15} className="text-slate-500" />
+                        Profile Settings
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                      >
+                        <LogOut size={15} />
+                        Sign Out
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-400"
+                >
+                  <Icon>
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21a8 8 0 0 1 16 0" />
+                  </Icon>
+                  Login
+                </Link>
+
+                <span
+                  className="mx-1 h-6 w-px bg-slate-200 dark:bg-slate-700"
+                  aria-hidden="true"
+                />
+
+                <Link
+                  to="/get-started"
+                  className="group inline-flex items-center gap-2 rounded-full bg-accent-500 px-5 py-2.5 text-sm font-bold text-ink-900 shadow-lg shadow-accent-500/40 transition-all hover:-translate-y-0.5 hover:bg-accent-400 hover:shadow-xl hover:shadow-accent-500/50"
+                >
+                  Get Started
+                  <Icon className="h-4 w-4 transition-transform group-hover:translate-x-0.5">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </Icon>
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -253,21 +436,61 @@ const Navbar = () => {
 
               {/* Mobile Actions */}
               <div className="mt-4 grid grid-cols-1 gap-3">
-                <Link
-                  to="/login"
-                  onClick={() => setOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-3 text-center text-base font-semibold text-slate-800 transition-colors hover:border-brand-600 hover:text-brand-700 dark:border-slate-700 dark:text-slate-200 dark:hover:border-brand-500 dark:hover:text-brand-400"
-                >
-                  Login
-                </Link>
+                {isLoggedIn ? (
+                  <>
+                    <Link
+                      to={profileUrl}
+                      onClick={() => setOpen(false)}
+                      className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/70"
+                    >
+                      <UserAvatar user={user} size="h-10 w-10 text-sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-ink-900 dark:text-white">
+                          {user?.name || "My Account"}
+                        </p>
+                        <p className="text-xs font-semibold capitalize text-brand-600 dark:text-brand-400">
+                          {user?.role || "customer"} · View Profile
+                        </p>
+                      </div>
+                    </Link>
 
-                <Link
-                  to="/get-started"
-                  onClick={() => setOpen(false)}
-                  className="rounded-xl bg-accent-500 px-4 py-3 text-center text-base font-bold text-ink-900 shadow-lg shadow-accent-500/40 transition-all hover:bg-accent-400"
-                >
-                  Get Started
-                </Link>
+                    <Link
+                      to={dashboardUrl}
+                      onClick={() => setOpen(false)}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent-500 px-4 py-3 text-center text-base font-bold text-ink-900 shadow-lg shadow-accent-500/40 transition-all hover:bg-accent-400"
+                    >
+                      <LayoutDashboard size={18} />
+                      Dashboard
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400"
+                    >
+                      <LogOut size={16} />
+                      Sign Out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      onClick={() => setOpen(false)}
+                      className="rounded-xl border border-slate-200 px-4 py-3 text-center text-base font-semibold text-slate-800 transition-colors hover:border-brand-600 hover:text-brand-700 dark:border-slate-700 dark:text-slate-200 dark:hover:border-brand-500 dark:hover:text-brand-400"
+                    >
+                      Login
+                    </Link>
+
+                    <Link
+                      to="/get-started"
+                      onClick={() => setOpen(false)}
+                      className="rounded-xl bg-accent-500 px-4 py-3 text-center text-base font-bold text-ink-900 shadow-lg shadow-accent-500/40 transition-all hover:bg-accent-400"
+                    >
+                      Get Started
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
           </div>

@@ -2,7 +2,9 @@ import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import { OAuth2Client } from "google-auth-library";
 import bcrypt from "bcryptjs";
-// Generate JWT
+import crypto from "crypto";
+import nodemailer from "nodemailer";
+
 const generateToken = (user) => {
   return jwt.sign(
     {
@@ -126,7 +128,7 @@ export const signup = async (req, res, next) => {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    const allowedRoles = ["customer", "provider" , "admin"];
+    const allowedRoles = ["customer", "provider", "admin"];
     const selectedRole = role || "customer";
 
     if (!allowedRoles.includes(selectedRole)) {
@@ -249,9 +251,6 @@ export const getMe = async (req, res, next) => {
   }
 };
 
-import crypto from "crypto";
-import nodemailer from "nodemailer";
-
 export const forgotPassword = async (req, res) => {
   try {
     const email = String(req.body.email || "")
@@ -355,7 +354,8 @@ export const resetPassword = async (req, res) => {
     if (!user) {
       return res.status(400).json({
         success: false,
-        message: "Reset link is invalid or has expired. Please request a new one.",
+        message:
+          "Reset link is invalid or has expired. Please request a new one.",
       });
     }
 

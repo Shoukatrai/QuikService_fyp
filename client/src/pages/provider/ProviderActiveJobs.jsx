@@ -21,7 +21,7 @@ import {
   X,
   Check,
 } from "lucide-react";
-import SellerLayout from "../../components/seller/SellerLayout";
+import SellerLayout from "../../components/provider/ProviderLayout";
 
 const API_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";

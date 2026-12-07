@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Zap,
   LayoutDashboard,
@@ -10,6 +10,7 @@ import {
   HelpCircle,
   LogOut,
   X,
+  User2,
 } from "lucide-react";
 import { handleSignOut } from "../../utils/auth";
 
@@ -36,11 +37,13 @@ const navigation = [
         name: "Verification",
         path: "/admin/verification",
         icon: ShieldCheck,
+        badgeKey: "pendingVerifications",
       },
       {
         name: "Flagged Reviews",
         path: "/admin/reviews",
         icon: MessageSquareWarning,
+        badgeKey: "flaggedReviews",
       },
       {
         name: "Categories",
@@ -58,16 +61,23 @@ const navigation = [
         icon: Settings,
       },
       {
+        name: "Profile",
+        path: "/admin/profile",
+        icon: User2,
+      },
+      {
         name: "Help & Support",
         path: "/admin/support",
         icon: HelpCircle,
+        badgeKey: "openTickets",
       },
     ],
   },
 ];
 
-const AdminSidebar = ({ isOpen, onClose }) => {
+const AdminSidebar = ({ isOpen, onClose, badges = {} }) => {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
 
   return (
     <>
@@ -96,7 +106,6 @@ const AdminSidebar = ({ isOpen, onClose }) => {
           >
             <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/30">
               <Zap size={21} fill="currentColor" />
-
               <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-accent-500 ring-2 ring-white" />
             </span>
 
@@ -111,7 +120,9 @@ const AdminSidebar = ({ isOpen, onClose }) => {
           </Link>
 
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close navigation menu"
             className="grid h-9 w-9 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 lg:hidden"
           >
             <X size={20} />
@@ -129,6 +140,7 @@ const AdminSidebar = ({ isOpen, onClose }) => {
               <div className="space-y-1">
                 {group.items.map((item) => {
                   const Icon = item.icon;
+                  const count = item.badgeKey ? Number(badges[item.badgeKey] || 0) : 0;
 
                   const isActive =
                     pathname === item.path ||
@@ -161,8 +173,14 @@ const AdminSidebar = ({ isOpen, onClose }) => {
 
                       <span>{item.name}</span>
 
-                      {isActive && (
-                        <span className="ml-auto h-2 w-2 rounded-full bg-brand-600" />
+                      {count > 0 ? (
+                        <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                          {count}
+                        </span>
+                      ) : (
+                        isActive && (
+                          <span className="ml-auto h-2 w-2 rounded-full bg-brand-600" />
+                        )
                       )}
                     </Link>
                   );
@@ -184,9 +202,11 @@ const AdminSidebar = ({ isOpen, onClose }) => {
           </div>
 
           <button
+            type="button"
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-600 transition hover:bg-red-50 hover:text-red-600"
             onClick={() => {
-              handleSignOut(null, { redirectTo: "/login", callApi: true });
+              onClose?.();
+              handleSignOut(navigate, { redirectTo: "/login", callApi: true });
             }}
           >
             <LogOut size={19} />

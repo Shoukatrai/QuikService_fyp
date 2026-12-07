@@ -1,23 +1,23 @@
 
 import { useState } from "react";
-import SellerHeader from "./SellerHeader";
-import SellerSidebar from "./SellerSidebar";
+import ProviderSidebar from "./ProviderSidebar";
+import ProviderHeader from "./ProviderHeader";
 
-const SellerLayout = ({ children }) => {
+const ProviderLayout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="flex min-h-screen">
 
-        <SellerSidebar
+        <ProviderSidebar
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
         />
 
         <div className="min-w-0 flex-1">
 
-          <SellerHeader
+          <ProviderHeader
             onMenuClick={() => setSidebarOpen(true)}
           />
 
@@ -31,4 +31,4 @@ const SellerLayout = ({ children }) => {
   );
 };
 
-export default SellerLayout;
+export default ProviderLayout;

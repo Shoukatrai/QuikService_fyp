@@ -4,7 +4,10 @@ import { Route, Routes } from "react-router-dom";
 import {
   AdminCategories,
   AdminDashboard,
+  AdminProfile,
   AdminProviders,
+  AdminSettings,
+  AdminSupport,
   AdminVerification,
   BrowseServices,
   CustomerBookingDetails,
@@ -21,7 +24,11 @@ import {
   ProviderBookings,
   ProviderEarnings,
   ProviderMyServices,
+  ProviderProfile,
   ProviderReviews,
+  ProviderSettings,
+  ProviderSupport,
+  ProviderVerification,
   ResetPassword,
   SellerDashboard,
   ServiceDetails,
@@ -53,9 +60,12 @@ const App = () => {
           {/* Admin Only Routes */}
           <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route path="/admin/support" element={<AdminSupport />} />
             <Route path="/admin/categories" element={<AdminCategories />} />
             <Route path="/admin/providers" element={<AdminProviders />} />
             <Route path="/admin/verification" element={<AdminVerification />} />
+            <Route path="/admin/settings" element={<AdminSettings />} />
+            <Route path="/admin/profile" element={<AdminProfile />} />
           </Route>
 
           {/* Provider / Seller Routes */}
@@ -68,6 +78,14 @@ const App = () => {
             <Route path="/provider/jobs" element={<ProviderActiveJobs />} />
             <Route path="/provider/earnings" element={<ProviderEarnings />} />
             <Route path="/provider/reviews" element={<ProviderReviews />} />
+            <Route
+              path="/provider/verification"
+              element={<ProviderVerification />}
+            />
+            <Route path="/provider/profile" element={<ProviderProfile />} />
+            <Route path="/provider/settings" element={<ProviderSettings />} />
+            <Route path="/provider/support" element={<ProviderSupport />} />
+
             <Route
               path="/provider/availability"
               element={<ProviderAvailability />}
@@ -83,7 +101,10 @@ const App = () => {
             <Route path="/customer/reviews" element={<MyReviews />} />
             <Route path="/customer/settings" element={<Settings />} />
             <Route path="/customer/services/:id" element={<ServiceDetails />} />
-            <Route path="/customer/bookings/:id" element={<CustomerBookingDetails />} />
+            <Route
+              path="/customer/bookings/:id"
+              element={<CustomerBookingDetails />}
+            />
           </Route>
         </Routes>
       </ThemeProvider>

@@ -15,20 +15,29 @@ import chatRoutes from "./routes/chatRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import providerRoutes from "./routes/providerRoutes.js";
-import serviceRoutes from "./routes/serviceRoutes.js";
 import providerBookingRoutes from "./routes/providerBookingRouter.js";
+import serviceRoutes from "./routes/serviceRoutes.js";
+import profileRoutes from "./routes/profileRoutes.js";
+import settingsRoutes from "./routes/settingsRoutes.js";
+import supportRoutes from "./routes/supportRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
+import verificationRoutes from "./routes/verificationRoutes.js";
+
 const app = express();
+const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
+const PORT = process.env.PORT || 5000;
+
+// Global Middleware
 app.use(
   cors({
-    origin: process.env.CLIENT_URL,
+    origin: CLIENT_URL,
     credentials: true,
   }),
 );
+app.use(express.json({ limit: "5mb" }));
+app.use(express.urlencoded({ extended: true, limit: "5mb" }));
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-// API Routes
+// Health Check
 app.get("/", (req, res) => {
   res.json({
     success: true,
@@ -36,16 +45,23 @@ app.get("/", (req, res) => {
   });
 });
 
+// Feature Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/booking", bookingRoutes);
-// app.use("/api/bookings", bookingRoutes);
-// app.use("/api/chat", chatRoutes);
+app.use("/api/bookings", bookingRoutes);
+app.use("/api/chat", chatRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/provider", providerRoutes);
 app.use("/api/provider", providerBookingRoutes);
 app.use("/api/services", serviceRoutes);
-// app.get("/api/categories", getPublicCategories);
+app.use("/api/ai", aiRoutes);
+
+// Shared / Root API Routes
+app.use("/api", verificationRoutes);
+app.use("/api", profileRoutes);
+app.use("/api", supportRoutes);
+app.use("/api", settingsRoutes);
 
 // 404 Handler
 app.use((req, res) => {
@@ -55,51 +71,50 @@ app.use((req, res) => {
   });
 });
 
-// Error Handler
+// Centralized Error Handler
 app.use((err, req, res, next) => {
   console.error(err);
-
   res.status(err.status || 500).json({
     success: false,
     message: err.message || "Internal Server Error",
   });
 });
 
-// HTTP Server
+// HTTP & Socket.IO Server
 const server = http.createServer(app);
 
-// Socket.IO
 const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_URL,
+    origin: CLIENT_URL,
     methods: ["GET", "POST"],
     credentials: true,
   },
 });
 
-// Socket Authentication
+app.set("io", io);
+
 io.use((socket, next) => {
   try {
     const token = socket.handshake.auth?.token;
-
     if (!token) {
       return next(new Error("Authentication required"));
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const userId = decoded.id || decoded._id;
+    if (!userId) {
+      return next(new Error("Invalid token payload"));
+    }
 
-    socket.user = decoded;
-
+    socket.user = { ...decoded, id: String(userId) };
     next();
   } catch (error) {
     next(new Error("Invalid or expired token"));
   }
 });
 
-// Socket Connection
 io.on("connection", (socket) => {
   console.log("User connected:", socket.user.id);
-
   socket.join(`user:${socket.user.id}`);
 
   socket.on("disconnect", () => {
@@ -107,13 +122,10 @@ io.on("connection", (socket) => {
   });
 });
 
-// Start Server after DB connection
-const PORT = process.env.PORT || 5000;
-
+// Start Server after Database Connection
 const startServer = async () => {
   try {
     await connectDB();
-
     server.listen(PORT, () => {
       console.log(`QuikService server running on port ${PORT}`);
     });

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import Cookies from "js-cookie";
@@ -17,90 +17,74 @@ import {
   FileText,
   ExternalLink,
   X,
+  MapPin,
+  Briefcase,
 } from "lucide-react";
 
 import AdminLayout from "../../components/admin/AdminLayout";
 
-const API_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const API_URL = (
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api"
+).replace(/\/+$/, "");
 
-const INITIAL_APPLICATIONS = [
-  {
-    id: "PV-101",
-    name: "Ahmed Khan",
-    email: "ahmed@example.com",
-    category: "Plumbing",
-    cnic: "42101-1234567-1",
-    documentUrl: "",
-    documentName: "ahmed_cnic_front_back.pdf",
-    status: "pending",
-    decisionNote: "",
-    date: "Dec 01, 2026",
-  },
-  {
-    id: "PV-102",
-    name: "Usman Ali",
-    email: "usman@example.com",
-    category: "Electrical",
-    cnic: "42201-7654321-3",
-    documentUrl: "",
-    documentName: "usman_trade_license_cnic.jpg",
-    status: "pending",
-    decisionNote: "",
-    date: "Dec 02, 2026",
-  },
-  {
-    id: "PV-103",
-    name: "Bilal Tariq",
-    email: "bilal@example.com",
-    category: "Home Cleaning",
-    cnic: "42301-9876543-5",
-    documentUrl: "",
-    documentName: "bilal_verification_doc.pdf",
-    status: "approved",
-    decisionNote: "Verified CNIC and profile details.",
-    date: "Nov 28, 2026",
-  },
-  {
-    id: "PV-104",
-    name: "Kamran Raza",
-    email: "kamran@example.com",
-    category: "Carpentry",
-    cnic: "42401-5554433-7",
-    documentUrl: "",
-    documentName: "kamran_cnic_scan.jpg",
-    status: "rejected",
-    decisionNote: "Document image is blurry; please re-upload a clear copy.",
-    date: "Nov 25, 2026",
-  },
-];
+function getToken() {
+  return Cookies.get("token") || localStorage.getItem("token") || "";
+}
 
-function normalizeApplication(item, index = 0) {
-  const details = item.providerDetails || {};
-  const isVerified = Boolean(details.isVerified ?? item.isVerified);
-  const status =
+function normalizeProvider(item, index = 0) {
+  const status = String(
     item.verificationStatus ||
-    item.status ||
-    (isVerified ? "approved" : "pending");
+      item.status ||
+      (item.isVerified ? "approved" : "pending"),
+  ).toLowerCase();
+
+  const docValue =
+    item.verificationDocument ||
+    item.documentUrl ||
+    item.providerDetails?.documentUrl ||
+    "";
+
+  const docName =
+    typeof docValue === "string" && docValue.trim()
+      ? docValue.startsWith("data:")
+        ? "uploaded_verification_image"
+        : docValue.split("/").pop()?.split("?")[0] || "verification_document"
+      : "No document attached";
 
   return {
     id: item._id || item.id || `PV-${100 + index}`,
     name: item.name || "Unnamed Provider",
     email: item.email || "",
-    category: details.category || item.category || "General",
-    cnic: details.cnic || item.cnic || "Not provided",
-    documentUrl: details.documentUrl || item.documentUrl || "",
-    documentName:
-      details.documentName || item.documentName || "verification_document.pdf",
+    category:
+      item.primaryCategory ||
+      item.category ||
+      item.providerDetails?.category ||
+      "General",
+    serviceArea: item.serviceArea || "Not specified",
+    experienceYears: item.experienceYears ?? 0,
+    bio: item.bio || "",
+    cnic: item.cnic || item.providerDetails?.cnic || "Not provided",
+    documentUrl: docValue,
+    documentName: docName,
     status,
-    decisionNote: details.decisionNote || item.decisionNote || "",
-    date: item.createdAt
-      ? new Date(item.createdAt).toLocaleDateString("en-US", {
+    rejectionReason:
+      item.rejectionReason ||
+      item.decisionNote ||
+      item.providerDetails?.decisionNote ||
+      "",
+    date: item.verificationSubmittedAt
+      ? new Date(item.verificationSubmittedAt).toLocaleDateString("en-US", {
           month: "short",
           day: "2-digit",
           year: "numeric",
         })
-      : item.date || "Recent",
+      : item.createdAt
+        ? new Date(item.createdAt).toLocaleDateString("en-US", {
+            month: "short",
+            day: "2-digit",
+            year: "numeric",
+          })
+        : "Recent",
   };
 }
 
@@ -132,11 +116,11 @@ function VerificationBadge({ status }) {
 }
 
 const AdminVerification = () => {
-  const [applications, setApplications] = useState(INITIAL_APPLICATIONS);
-  const [isLoading, setIsLoading] = useState(false);
+  const [applications, setApplications] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [processingId, setProcessingId] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("pending"); // pending | all | approved | rejected
+  const [statusFilter, setStatusFilter] = useState("all");
 
   // Document inspection modal
   const [inspectDocApp, setInspectDocApp] = useState(null);
@@ -147,33 +131,24 @@ const AdminVerification = () => {
   const [rejectError, setRejectError] = useState("");
 
   const fetchApplications = useCallback(async () => {
-    const token = Cookies.get("token");
-    if (!token) return;
-
+    const token = getToken();
     setIsLoading(true);
     try {
-      const res = await axios.get(`${API_URL}/admin/providers/pending`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await axios.get(`${API_URL}/admin/verifications`, {
+        params: { status: "all" },
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        withCredentials: true,
       });
-      const list = res.data?.providers || res.data?.applications || res.data;
+      const list = res.data?.providers || res.data?.applications || [];
       if (Array.isArray(list)) {
-        setApplications(list.map((item, idx) => normalizeApplication(item, idx)));
+        setApplications(list.map((item, idx) => normalizeProvider(item, idx)));
       }
     } catch (err) {
-      // Fallback to /admin/providers if /pending endpoint is not separate
-      try {
-        const fallbackRes = await axios.get(`${API_URL}/admin/providers`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const list = fallbackRes.data?.providers || fallbackRes.data;
-        if (Array.isArray(list)) {
-          setApplications(
-            list.map((item, idx) => normalizeApplication(item, idx)),
-          );
-        }
-      } catch (fallbackErr) {
-        console.error("Error fetching verification applications:", fallbackErr);
-      }
+      console.error("Error fetching verification applications:", err);
+      toast.error(
+        err.response?.data?.message ||
+          "Verification requests load karne mein masla aaya.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -183,56 +158,42 @@ const AdminVerification = () => {
     fetchApplications();
   }, [fetchApplications]);
 
-  const submitDecision = async (app, decision, note = "") => {
-    const isApproved = decision === "approved";
-    const token = Cookies.get("token");
+  const handleApprove = async (app) => {
+    const token = getToken();
     const previousApps = applications;
 
     setProcessingId(app.id);
     setApplications((prev) =>
       prev.map((item) =>
         item.id === app.id
-          ? {
-              ...item,
-              status: decision,
-              decisionNote: note || item.decisionNote,
-            }
+          ? { ...item, status: "approved", rejectionReason: "" }
           : item,
       ),
     );
 
-    if (token) {
-      try {
-        await axios.patch(
-          `${API_URL}/admin/providers/${app.id}/verification`,
-          {
-            status: decision,
-            isVerified: isApproved,
-            decisionNote: note,
-          },
-          { headers: { Authorization: `Bearer ${token}` } },
-        );
-      } catch (err) {
-        console.error("Verification update failed:", err);
-        setApplications(previousApps);
-        setProcessingId(null);
-        toast.error(
-          err.response?.data?.message ||
-            "Could not update verification status.",
-        );
-        return;
-      }
+    try {
+      await axios.patch(
+        `${API_URL}/admin/verifications/${app.id}/approve`,
+        {},
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          withCredentials: true,
+        },
+      );
+      toast.success(`${app.name} ka account approve ho gaya hai.`);
+    } catch (err) {
+      setApplications(previousApps);
+      toast.error(
+        err.response?.data?.message || "Approve karne mein masla aaya.",
+      );
+    } finally {
+      setProcessingId(null);
     }
-
-    setProcessingId(null);
-    toast[isApproved ? "success" : "info"](
-      `${app.name}'s application ${isApproved ? "approved" : "rejected"}.`,
-    );
   };
 
   const openRejectModal = (app) => {
     setRejectTarget(app);
-    setRejectNote(app.decisionNote || "");
+    setRejectNote(app.rejectionReason || "");
     setRejectError("");
   };
 
@@ -247,20 +208,49 @@ const AdminVerification = () => {
     e.preventDefault();
     const trimmedNote = rejectNote.trim();
     if (!trimmedNote) {
-      setRejectError("Please provide a reason for rejection.");
+      setRejectError("Rejection reason likhna zaroori hai.");
       return;
     }
 
     const target = rejectTarget;
+    const token = getToken();
+    const previousApps = applications;
+
     setRejectTarget(null);
     setRejectNote("");
     setRejectError("");
-    await submitDecision(target, "rejected", trimmedNote);
+    setProcessingId(target.id);
+
+    setApplications((prev) =>
+      prev.map((item) =>
+        item.id === target.id
+          ? { ...item, status: "rejected", rejectionReason: trimmedNote }
+          : item,
+      ),
+    );
+
+    try {
+      await axios.patch(
+        `${API_URL}/admin/verifications/${target.id}/reject`,
+        { reason: trimmedNote },
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          withCredentials: true,
+        },
+      );
+      toast.info(`${target.name} ki verification reject kar di gayi hai.`);
+    } catch (err) {
+      setApplications(previousApps);
+      toast.error(
+        err.response?.data?.message || "Reject karne mein masla aaya.",
+      );
+    } finally {
+      setProcessingId(null);
+    }
   };
 
   const filteredApps = applications.filter((app) => {
-    const matchesStatus =
-      statusFilter === "all" || app.status === statusFilter;
+    const matchesStatus = statusFilter === "all" || app.status === statusFilter;
     if (!matchesStatus) return false;
 
     const q = searchQuery.trim().toLowerCase();
@@ -270,18 +260,26 @@ const AdminVerification = () => {
       app.name.toLowerCase().includes(q) ||
       app.email.toLowerCase().includes(q) ||
       app.category.toLowerCase().includes(q) ||
+      app.serviceArea.toLowerCase().includes(q) ||
       app.cnic.toLowerCase().includes(q) ||
-      app.id.toLowerCase().includes(q)
+      String(app.id).toLowerCase().includes(q)
     );
   });
 
-  const pendingCount = applications.filter((a) => a.status === "pending").length;
+  const pendingCount = applications.filter(
+    (a) => a.status === "pending" || a.status === "submitted",
+  ).length;
   const approvedCount = applications.filter(
     (a) => a.status === "approved",
   ).length;
   const rejectedCount = applications.filter(
     (a) => a.status === "rejected",
   ).length;
+
+  const isImageDoc =
+    typeof inspectDocApp?.documentUrl === "string" &&
+    (/^data:image\//i.test(inspectDocApp.documentUrl) ||
+      /\.(png|jpe?g|webp|gif)(\?|$)/i.test(inspectDocApp.documentUrl));
 
   return (
     <AdminLayout>
@@ -307,25 +305,26 @@ const AdminVerification = () => {
             </h1>
 
             <p className="mt-1.5 text-sm text-slate-500">
-              Inspect CNIC details and verification documents before approving
-              providers for live bookings.
+              CNIC, category, service area, aur verification documents check kar
+              ke providers approve ya reject karein.
             </p>
           </div>
 
-          <Link
-            to="/admin/providers"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-ink-900 shadow-lg shadow-accent-500/25 transition-all hover:-translate-y-0.5 hover:bg-accent-400"
+          <button
+            type="button"
+            onClick={fetchApplications}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50"
           >
-            All Providers
-          </Link>
+            Refresh List
+          </button>
         </section>
 
         {/* Filter Tabs & Search */}
         <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:p-5">
           <div className="flex flex-wrap items-center gap-2">
             {[
-              { key: "pending", label: `Pending (${pendingCount})` },
               { key: "all", label: `All (${applications.length})` },
+              { key: "pending", label: `Pending (${pendingCount})` },
               { key: "approved", label: `Approved (${approvedCount})` },
               { key: "rejected", label: `Rejected (${rejectedCount})` },
             ].map((tab) => {
@@ -347,7 +346,7 @@ const AdminVerification = () => {
             })}
             {isLoading && (
               <span className="ml-2 text-xs font-medium text-slate-400">
-                Syncing...
+                Loading...
               </span>
             )}
           </div>
@@ -361,7 +360,7 @@ const AdminVerification = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search name, CNIC, category..."
+              placeholder="Search name, CNIC, area, category..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
             />
           </div>
@@ -369,7 +368,11 @@ const AdminVerification = () => {
 
         {/* Applications List */}
         <section>
-          {filteredApps.length === 0 ? (
+          {isLoading ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+              Loading provider verification requests...
+            </div>
+          ) : filteredApps.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
               <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-600">
                 <ShieldAlert size={22} />
@@ -430,6 +433,24 @@ const AdminVerification = () => {
                           <span className="truncate">{app.cnic}</span>
                         </div>
 
+                        <div className="flex items-center gap-2 text-slate-700">
+                          <MapPin
+                            size={14}
+                            className="shrink-0 text-brand-600"
+                          />
+                          <span className="font-semibold">Area:</span>
+                          <span className="truncate">{app.serviceArea}</span>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-slate-700">
+                          <Briefcase
+                            size={14}
+                            className="shrink-0 text-brand-600"
+                          />
+                          <span className="font-semibold">Experience:</span>
+                          <span>{app.experienceYears} yrs</span>
+                        </div>
+
                         <div className="flex items-center justify-between gap-2 sm:col-span-2">
                           <div className="flex min-w-0 items-center gap-2 text-slate-700">
                             <FileText
@@ -437,9 +458,7 @@ const AdminVerification = () => {
                               className="shrink-0 text-brand-600"
                             />
                             <span className="font-semibold">Document:</span>
-                            <span className="truncate">
-                              {app.documentName}
-                            </span>
+                            <span className="truncate">{app.documentName}</span>
                           </div>
 
                           <button
@@ -453,19 +472,25 @@ const AdminVerification = () => {
                         </div>
                       </div>
 
-                      {app.decisionNote && (
-                        <div className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2 text-xs text-slate-600">
-                          <span className="font-semibold text-slate-700">
-                            Note:{" "}
+                      {app.bio && (
+                        <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                          {app.bio}
+                        </p>
+                      )}
+
+                      {app.rejectionReason && (
+                        <div className="mt-3 rounded-xl border border-red-200/80 bg-red-50/70 px-3.5 py-2 text-xs text-red-700">
+                          <span className="font-semibold">
+                            Rejection Reason:{" "}
                           </span>
-                          {app.decisionNote}
+                          {app.rejectionReason}
                         </div>
                       )}
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                       <span className="text-xs font-medium text-slate-400">
-                        ID: {app.id} · {app.date}
+                        {app.date}
                       </span>
 
                       <div className="flex items-center gap-2">
@@ -473,13 +498,7 @@ const AdminVerification = () => {
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() =>
-                              submitDecision(
-                                app,
-                                "approved",
-                                "Verified provider credentials.",
-                              )
-                            }
+                            onClick={() => handleApprove(app)}
                             className="rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand-700 disabled:opacity-50"
                           >
                             {isBusy ? "Saving..." : "Approve"}
@@ -540,22 +559,26 @@ const AdminVerification = () => {
             </div>
 
             <div className="mt-5 space-y-3 text-sm">
-              <div className="rounded-xl bg-slate-50 p-4 text-xs text-slate-700 space-y-1.5">
+              <div className="space-y-1.5 rounded-xl bg-slate-50 p-4 text-xs text-slate-700">
                 <p>
                   <span className="font-semibold">Category:</span>{" "}
                   {inspectDocApp.category}
+                </p>
+                <p>
+                  <span className="font-semibold">Service Area:</span>{" "}
+                  {inspectDocApp.serviceArea}
                 </p>
                 <p>
                   <span className="font-semibold">CNIC:</span>{" "}
                   {inspectDocApp.cnic}
                 </p>
                 <p>
-                  <span className="font-semibold">File:</span>{" "}
+                  <span className="font-semibold">Document:</span>{" "}
                   {inspectDocApp.documentName}
                 </p>
               </div>
 
-              {inspectDocApp.documentUrl ? (
+              {inspectDocApp.documentUrl && isImageDoc ? (
                 <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
                   <img
                     src={inspectDocApp.documentUrl}
@@ -563,13 +586,21 @@ const AdminVerification = () => {
                     className="max-h-72 w-full rounded-lg object-contain"
                   />
                 </div>
+              ) : inspectDocApp.documentUrl ? (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs">
+                  <a
+                    href={inspectDocApp.documentUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 font-bold text-brand-700 hover:underline"
+                  >
+                    Open Verification Document
+                    <ExternalLink size={13} />
+                  </a>
+                </div>
               ) : (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs text-slate-500">
-                  No direct document URL attached in demo data. Connect{" "}
-                  <code className="font-semibold text-ink-900">
-                    providerDetails.documentUrl
-                  </code>{" "}
-                  from your backend API to preview uploaded files.
+                  No verification document attached by this provider yet.
                 </div>
               )}
             </div>
@@ -639,7 +670,7 @@ const AdminVerification = () => {
                   rows={3}
                   value={rejectNote}
                   onChange={(e) => setRejectNote(e.target.value)}
-                  placeholder="e.g. CNIC number does not match document or scan is unclear..."
+                  placeholder="e.g. CNIC scan clear nahi hai ya service area incomplete hai..."
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
                 />
               </div>

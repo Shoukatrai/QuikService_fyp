@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
 
 const userSchema = new mongoose.Schema(
   {
@@ -60,6 +59,71 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
+    verificationStatus: {
+      type: String,
+      enum: ["incomplete", "pending", "approved", "rejected"],
+      default: "incomplete",
+    },
+
+    cnic: {
+      type: String,
+      trim: true,
+      unique: true,
+      sparse: true,
+      select: false,
+    },
+
+    verificationDocument: {
+      type: String,
+      default: "",
+    },
+
+    rejectionReason: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    primaryCategory: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    serviceArea: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    experienceYears: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    workingHoursNote: {
+      type: String,
+      trim: true,
+      maxlength: 150,
+      default: "Mon–Sat, 9:00 AM – 7:00 PM",
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 400,
+      default: "",
+    },
+
+    verificationSubmittedAt: {
+      type: Date,
+      default: null,
+    },
+
+    verifiedAt: {
+      type: Date,
+      default: null,
+    },
+
     isActive: {
       type: Boolean,
       default: true,
@@ -68,6 +132,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+
     resetPasswordExpire: {
       type: Date,
       default: null,

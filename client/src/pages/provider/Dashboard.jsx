@@ -15,10 +15,10 @@ import {
   Clock3,
 } from "lucide-react";
 
-import SellerLayout from "../../components/seller/SellerLayout";
-import SellerStatCard from "../../components/seller/SellerStatCard";
-import BookingRequestCard from "../../components/seller/BookingRequestCard";
-import ActiveJobCard from "../../components/seller/ActiveJobCard";
+import SellerLayout from "../../components/provider/ProviderLayout";
+import SellerStatCard from "../../components/provider/SellerStatCard";
+import BookingRequestCard from "../../components/provider/BookingRequestCard";
+import ActiveJobCard from "../../components/provider/ActiveJobCard";
 
 const API_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";

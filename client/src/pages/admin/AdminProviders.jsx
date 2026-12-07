@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import Cookies from "js-cookie";
@@ -14,17 +14,24 @@ import {
   IdCard,
   Layers,
   ShieldCheck,
+  MapPin,
 } from "lucide-react";
 
 import AdminLayout from "../../components/admin/AdminLayout";
 
-const API_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const API_URL = (
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api"
+).replace(/\/+$/, "");
+
+function getToken() {
+  return Cookies.get("token") || localStorage.getItem("token") || "";
+}
 
 function normalizeProvider(p, index = 0) {
   const details = p.providerDetails || {};
-  const rawStatus =
-    p.verificationStatus || details.verificationStatus || p.status;
+  const rawStatus = String(
+    p.verificationStatus || details.verificationStatus || p.status || "",
+  ).toLowerCase();
 
   const isVerified =
     rawStatus === "approved" ||
@@ -39,7 +46,8 @@ function normalizeProvider(p, index = 0) {
     id: p._id || p.id || `PV-${100 + index}`,
     name: p.name || "Unnamed Provider",
     email: p.email || "",
-    category: p.category || details.category || "General",
+    category: p.primaryCategory || p.category || details.category || "General",
+    serviceArea: p.serviceArea || details.serviceArea || "Not specified",
     cnic: p.cnic || details.cnic || "Not provided",
     isVerified,
     status,
@@ -88,18 +96,14 @@ const AdminProviders = () => {
   const [filterTab, setFilterTab] = useState("all"); // all | pending | approved | rejected
 
   const fetchProviders = useCallback(async () => {
-    const token = Cookies.get("token");
-    if (!token) {
-      setIsLoading(false);
-      return;
-    }
-
+    const token = getToken();
     setIsLoading(true);
     try {
       const res = await axios.get(`${API_URL}/admin/providers`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        withCredentials: true,
       });
-      const list = res.data?.providers || res.data;
+      const list = res.data?.providers || res.data || [];
       if (Array.isArray(list)) {
         setProviders(list.map((item, idx) => normalizeProvider(item, idx)));
       }
@@ -119,12 +123,7 @@ const AdminProviders = () => {
 
   const handleDecision = async (provider, decision) => {
     const nextVerified = decision === "approved";
-    const token = Cookies.get("token");
-    if (!token) {
-      toast.error("Please sign in again.");
-      return;
-    }
-
+    const token = getToken();
     const previousProviders = providers;
 
     setUpdatingId(provider.id);
@@ -139,8 +138,17 @@ const AdminProviders = () => {
     try {
       const res = await axios.patch(
         `${API_URL}/admin/providers/${provider.id}/verification`,
-        { status: decision, isVerified: nextVerified },
-        { headers: { Authorization: `Bearer ${token}` } },
+        {
+          status: decision,
+          isVerified: nextVerified,
+          rejectionReason: nextVerified
+            ? ""
+            : "Rejected from providers directory by admin.",
+        },
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          withCredentials: true,
+        },
       );
 
       if (res.data?.provider) {
@@ -171,7 +179,10 @@ const AdminProviders = () => {
       (filterTab === "approved" && (p.isVerified || p.status === "approved")) ||
       (filterTab === "pending" &&
         !p.isVerified &&
-        p.status === "pending") ||
+        p.status !== "rejected" &&
+        (p.status === "pending" ||
+          p.status === "incomplete" ||
+          p.status === "submitted")) ||
       (filterTab === "rejected" && p.status === "rejected");
 
     if (!matchesTab) return false;
@@ -183,6 +194,7 @@ const AdminProviders = () => {
       p.name.toLowerCase().includes(q) ||
       p.email.toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q) ||
+      p.serviceArea.toLowerCase().includes(q) ||
       p.cnic.toLowerCase().includes(q)
     );
   });
@@ -191,11 +203,9 @@ const AdminProviders = () => {
     (p) => p.isVerified || p.status === "approved",
   ).length;
   const pendingCount = providers.filter(
-    (p) => !p.isVerified && p.status === "pending",
+    (p) => !p.isVerified && p.status !== "rejected",
   ).length;
-  const rejectedCount = providers.filter(
-    (p) => p.status === "rejected",
-  ).length;
+  const rejectedCount = providers.filter((p) => p.status === "rejected").length;
 
   return (
     <AdminLayout>
@@ -351,12 +361,23 @@ const AdminProviders = () => {
                           <span className="font-semibold">CNIC:</span>
                           <span className="truncate">{provider.cnic}</span>
                         </div>
+
+                        <div className="flex items-center gap-2 text-slate-700 sm:col-span-2">
+                          <MapPin
+                            size={14}
+                            className="shrink-0 text-brand-600"
+                          />
+                          <span className="font-semibold">Service Area:</span>
+                          <span className="truncate">
+                            {provider.serviceArea}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                       <span className="text-xs font-medium text-slate-400">
-                        ID: {provider.id} · {provider.date}
+                        {provider.date}
                       </span>
 
                       <div className="flex items-center gap-2">

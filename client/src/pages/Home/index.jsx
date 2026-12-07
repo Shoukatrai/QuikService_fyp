@@ -7,18 +7,20 @@ import Features from "../../components/Features";
 import ProviderCTA from "../../components/ProviderCTA";
 import FAQ from "../../components/FAQ";
 import Footer from "../../components/Footer";
-import QuikitWidget from "../../components/QuikitWidget";
+import QuikitWidget from "../../components/common/QuikitWidget";
 
 const Home = () => {
   return (
-    <div>
+    <div className="relative min-h-screen bg-white">
       <Navbar />
-      <Hero />
-      <Services />
-      <HowItWorks />
-      <Features />
-      <ProviderCTA />
-      <FAQ />
+      <main>
+        <Hero />
+        <Services />
+        <HowItWorks />
+        <Features />
+        <ProviderCTA />
+        <FAQ />
+      </main>
       <Footer />
       <QuikitWidget />
     </div>

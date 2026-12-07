@@ -27,13 +27,27 @@ const app = express();
 const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
 const PORT = process.env.PORT || 5000;
 
+const allowedOrigins = [
+  CLIENT_URL,
+  "https://quik-service.vercel.app/",
+  "https://quikservice.vercel.app/",
+  "https://quikervice-fyp.vercel.app/",
+]
+  .filter(Boolean)
+  .map((url) => url.replace(/\/+$/, ""));
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("Not allowed by CORS"));
+  },
+  credentials: true,
+};
+
 // Global Middleware
-app.use(
-  cors({
-    origin: [CLIENT_URL, "https://quikervice-fyp.vercel.app"],
-    credentials: true,
-  }),
-);
+app.use(cors(corsOptions));
 app.use(express.json({ limit: "5mb" }));
 app.use(express.urlencoded({ extended: true, limit: "5mb" }));
 
@@ -84,11 +98,7 @@ app.use((err, req, res, next) => {
 const server = http.createServer(app);
 
 const io = new Server(server, {
-  cors: {
-    origin: [CLIENT_URL, "https://quikervice-fyp.vercel.app"],
-    methods: ["GET", "POST"],
-    credentials: true,
-  },
+  cors: corsOptions,
 });
 
 app.set("io", io);

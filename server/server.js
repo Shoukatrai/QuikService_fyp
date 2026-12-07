@@ -30,7 +30,7 @@ const PORT = process.env.PORT || 5000;
 // Global Middleware
 app.use(
   cors({
-    origin: CLIENT_URL,
+    origin: [CLIENT_URL, "https://quikervice-fyp.vercel.app"],
     credentials: true,
   }),
 );
@@ -85,7 +85,7 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: CLIENT_URL,
+    origin: [CLIENT_URL, "https://quikervice-fyp.vercel.app"],
     methods: ["GET", "POST"],
     credentials: true,
   },

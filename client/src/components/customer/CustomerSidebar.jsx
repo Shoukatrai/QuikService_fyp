@@ -15,6 +15,7 @@ import {
 import { toast } from "react-toastify";
 import { useDispatch } from "react-redux";
 import Cookies from "js-cookie";
+import { logoutUser } from "../../redux/slices/userSlice";
 const navigation = [
   {
     title: "MAIN MENU",

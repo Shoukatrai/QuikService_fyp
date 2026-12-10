@@ -130,16 +130,16 @@ const ProviderSupport = () => {
     <SellerLayout>
       <div className="space-y-6">
         {/* Header Card */}
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-6 shadow-sm transition-colors sm:flex-row sm:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/15 px-3 py-1 text-xs font-bold text-brand-600 dark:text-brand-300">
               <HelpCircle size={14} />
               Provider Support Center
             </span>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink-900">
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
               Help & Support
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-muted">
               Aksar pooche jane wale sawalat dekhein ya verification, bookings,
               ya account ke liye support message bhejein.
             </p>
@@ -148,13 +148,13 @@ const ProviderSupport = () => {
           {!isVerified ? (
             <Link
               to="/provider/verification"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-700 ring-1 ring-amber-200 transition hover:bg-amber-100"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-600 ring-1 ring-amber-500/30 transition hover:bg-amber-500/25 dark:text-amber-400"
             >
               <AlertTriangle size={14} />
               Unverified · Complete KYC
             </Link>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-400">
               <ShieldCheck size={14} />
               Verified Account
             </span>
@@ -163,10 +163,10 @@ const ProviderSupport = () => {
 
         <div className="grid gap-6 lg:grid-cols-12">
           {/* FAQs (Left 7 cols) */}
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs lg:col-span-7">
-            <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-4">
-              <Sparkles size={18} className="text-brand-600" />
-              <h2 className="text-base font-bold text-ink-900">
+          <div className="space-y-3 rounded-2xl border border-line bg-surface p-6 shadow-sm transition-colors lg:col-span-7">
+            <div className="mb-4 flex items-center gap-2 border-b border-line pb-4">
+              <Sparkles size={18} className="text-brand-500" />
+              <h2 className="text-base font-bold text-ink">
                 Frequently Asked Questions
               </h2>
             </div>
@@ -176,23 +176,23 @@ const ProviderSupport = () => {
               return (
                 <div
                   key={item.q}
-                  className="overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/60"
+                  className="overflow-hidden rounded-xl border border-line bg-surface-alt transition-colors"
                 >
                   <button
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-xs font-bold text-ink-900 sm:text-sm"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-xs font-bold text-ink transition hover:text-brand-500 sm:text-sm cursor-pointer"
                   >
                     <span>{item.q}</span>
                     <ChevronDown
                       size={16}
-                      className={`shrink-0 text-slate-500 transition-transform ${
-                        isOpen ? "rotate-180" : ""
+                      className={`shrink-0 text-muted transition-transform ${
+                        isOpen ? "rotate-180 text-brand-500" : ""
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-slate-200/70 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
+                    <div className="border-t border-line bg-surface px-4 py-3 text-xs leading-relaxed text-muted">
                       {item.a}
                     </div>
                   )}
@@ -202,24 +202,24 @@ const ProviderSupport = () => {
           </div>
 
           {/* Contact / Ticket Form (Right 5 cols) */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs lg:col-span-5">
-            <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-4">
-              <MessageSquarePlus size={18} className="text-brand-600" />
+          <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm transition-colors lg:col-span-5">
+            <div className="mb-4 flex items-center gap-2 border-b border-line pb-4">
+              <MessageSquarePlus size={18} className="text-brand-500" />
               <div>
-                <h2 className="text-base font-bold text-ink-900">
+                <h2 className="text-base font-bold text-ink">
                   Send Support Request
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   Apna masla mukhtasir likhein.
                 </p>
               </div>
             </div>
 
             {submittedTicket && (
-              <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800">
+              <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3.5 text-xs text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2
                   size={16}
-                  className="mt-0.5 shrink-0 text-emerald-600"
+                  className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
                 />
                 <div>
                   <p className="font-bold">
@@ -232,28 +232,44 @@ const ProviderSupport = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                <label className="mb-1.5 block text-xs font-bold text-ink">
                   Topic / Category
                 </label>
                 <select
                   name="category"
                   value={form.category}
                   onChange={handleChange}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                  className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15 cursor-pointer"
                 >
-                  <option value="Verification & Account">
+                  <option
+                    value="Verification & Account"
+                    className="bg-surface text-ink"
+                  >
                     Verification & Account
                   </option>
-                  <option value="Bookings & Milestones">
+                  <option
+                    value="Bookings & Milestones"
+                    className="bg-surface text-ink"
+                  >
                     Bookings & Milestones
                   </option>
-                  <option value="Earnings & Payouts">Earnings & Payouts</option>
-                  <option value="Technical Issue">Technical Issue</option>
+                  <option
+                    value="Earnings & Payouts"
+                    className="bg-surface text-ink"
+                  >
+                    Earnings & Payouts
+                  </option>
+                  <option
+                    value="Technical Issue"
+                    className="bg-surface text-ink"
+                  >
+                    Technical Issue
+                  </option>
                 </select>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                <label className="mb-1.5 block text-xs font-bold text-ink">
                   Subject *
                 </label>
                 <input
@@ -263,12 +279,12 @@ const ProviderSupport = () => {
                   onChange={handleChange}
                   placeholder="e.g. Verification status update"
                   required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                  className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                <label className="mb-1.5 block text-xs font-bold text-ink">
                   Message *
                 </label>
                 <textarea
@@ -279,14 +295,14 @@ const ProviderSupport = () => {
                   onChange={handleChange}
                   placeholder="Apni query ya problem detail mein likhein..."
                   required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                  className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 disabled:opacity-50"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
                 <Send size={15} />
                 {submitting ? "Sending..." : "Submit Support Request"}

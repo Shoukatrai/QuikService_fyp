@@ -3,7 +3,7 @@ import SectionHeading from "./SectionHeading.jsx";
 const Icon = ({ children }) => (
   <svg
     viewBox="0 0 24 24"
-    className="h-7 w-7"
+    className="h-6 w-6 sm:h-7 sm:w-7"
     fill="none"
     stroke="currentColor"
     strokeWidth="2"
@@ -60,8 +60,13 @@ export default function HowItWorks() {
   return (
     <section
       id="how-it-works"
-      className="scroll-mt-24 bg-slate-50 py-20 transition-colors duration-300 dark:bg-slate-950 sm:py-24"
+      className="relative isolate scroll-mt-24 overflow-hidden bg-page py-12 text-ink transition-colors sm:py-16 lg:py-20"
     >
+      {/* Ambient Glow */}
+      <div className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute right-6 top-10 h-64 w-64 rounded-full bg-brand-500/15 blur-[110px] sm:right-10 sm:top-12 sm:h-80 sm:w-80 sm:blur-[130px]" />
+      </div>
+
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="How It Works"
@@ -69,25 +74,28 @@ export default function HowItWorks() {
           subtitle="From search to a finished job, everything stays in one place."
         />
 
-        <div className="relative mt-14 grid gap-8 md:grid-cols-3">
+        <div className="relative mt-10 grid grid-cols-1 gap-5 sm:mt-14 sm:gap-6 md:grid-cols-3 lg:gap-8">
           {/* Connecting line (desktop) */}
-          <div className="absolute left-[17%] right-[17%] top-9 hidden h-0.5 border-t-2 border-dashed border-brand-600/30 dark:border-brand-400/30 md:block" />
+          <div className="pointer-events-none absolute left-[17%] right-[17%] top-[3.75rem] hidden h-0.5 border-t-2 border-dashed border-brand-500/35 md:block" />
 
           {STEPS.map((s, i) => (
-            <div key={s.title} className="relative text-center">
-              <div className="relative mx-auto grid h-[72px] w-[72px] place-items-center rounded-3xl bg-white text-brand-600 shadow-xl shadow-brand-600/15 ring-1 ring-slate-200 transition-colors duration-300 dark:bg-slate-900 dark:text-brand-400 dark:ring-slate-700">
+            <div
+              key={s.title}
+              className="group relative rounded-2xl border border-line bg-surface/85 p-5 text-center shadow-xl shadow-navy-950/10 transition-all duration-300 hover:-translate-y-1 hover:border-brand-500/55 hover:bg-surface-alt dark:shadow-navy-950/40 sm:rounded-3xl sm:p-6"
+            >
+              <div className="relative mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-line bg-surface-alt text-brand-500 shadow-lg shadow-brand-500/15 transition-all duration-300 group-hover:scale-105 group-hover:border-brand-500 dark:text-brand-300 dark:group-hover:text-white sm:h-[72px] sm:w-[72px] sm:rounded-3xl">
                 <Icon>{s.icon}</Icon>
 
-                <span className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-accent-500 text-sm font-extrabold text-ink-900 ring-4 ring-slate-50 dark:ring-slate-950">
+                <span className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-gradient-to-r from-brand-500 to-brand-400 text-[11px] font-extrabold text-white ring-4 ring-surface shadow-md shadow-brand-500/40 sm:h-7 sm:w-7 sm:text-xs">
                   {i + 1}
                 </span>
               </div>
 
-              <h3 className="mt-6 text-xl font-bold text-ink-900 transition-colors dark:text-white">
+              <h3 className="mt-4 text-lg font-bold text-ink sm:mt-6 sm:text-xl">
                 {s.title}
               </h3>
 
-              <p className="mx-auto mt-2 max-w-xs text-slate-600 transition-colors dark:text-slate-400">
+              <p className="mx-auto mt-1.5 max-w-xs text-sm leading-relaxed text-muted sm:mt-2 sm:text-base">
                 {s.desc}
               </p>
             </div>
@@ -95,40 +103,44 @@ export default function HowItWorks() {
         </div>
 
         {/* Milestones strip */}
-        <div className="mx-auto mt-16 max-w-4xl rounded-3xl bg-white p-6 shadow-xl shadow-ink-900/5 ring-1 ring-slate-200 transition-colors duration-300 dark:bg-slate-900 dark:shadow-black/20 dark:ring-slate-800 sm:p-8">
-          <p className="text-center text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="mx-auto mt-10 max-w-4xl rounded-2xl border border-line bg-surface/95 p-5 shadow-2xl shadow-navy-950/15 dark:shadow-navy-950/50 sm:mt-16 sm:rounded-3xl sm:p-8">
+          <p className="text-center text-[11px] font-bold uppercase tracking-widest text-muted sm:text-sm">
             Every booking follows these milestones
           </p>
 
-          <ol className="mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-            {MILESTONES.map((m, i) => (
-              <li key={m} className="flex items-center gap-2 sm:gap-3">
-                <span
-                  className={`rounded-full px-4 py-2 text-sm font-bold transition-colors duration-300 ${
-                    i === MILESTONES.length - 1
-                      ? "bg-brand-600 text-white"
-                      : "bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300"
-                  }`}
-                >
-                  {m}
-                </span>
+          <ol className="mt-4 flex flex-wrap items-center justify-center gap-1.5 sm:mt-6 sm:gap-3">
+            {MILESTONES.map((m, i) => {
+              const isLast = i === MILESTONES.length - 1;
 
-                {i < MILESTONES.length - 1 && (
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="h-4 w-4 text-slate-300 dark:text-slate-600"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
+              return (
+                <li key={m} className="flex items-center gap-1.5 sm:gap-3">
+                  <span
+                    className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition-all sm:px-4 sm:py-2 sm:text-sm ${
+                      isLast
+                        ? "bg-gradient-to-r from-brand-500 to-brand-400 text-white shadow-lg shadow-brand-500/35"
+                        : "border border-line bg-surface-alt text-ink hover:border-brand-500/60"
+                    }`}
                   >
-                    <path d="m9 6 6 6-6 6" />
-                  </svg>
-                )}
-              </li>
-            ))}
+                    {m}
+                  </span>
+
+                  {!isLast && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-3.5 w-3.5 shrink-0 text-muted sm:h-4 sm:w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </div>
       </div>

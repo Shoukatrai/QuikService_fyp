@@ -1,21 +1,14 @@
 import React from "react";
 import { Navigate, Outlet } from "react-router-dom";
+import { useSelector } from "react-redux";
 import Cookies from "js-cookie";
 
-function getCurrentUser() {
-  const rawUser =
-    localStorage.getItem("user") || sessionStorage.getItem("user");
-  if (!rawUser) return null;
-
-  try {
-    return JSON.parse(rawUser);
-  } catch {
-    return null;
-  }
-}
-
 function getRoleHomePath(role) {
-  switch (role) {
+  const normalizedRole = String(role || "")
+    .trim()
+    .toLowerCase();
+
+  switch (normalizedRole) {
     case "admin":
       return "/admin/dashboard";
     case "provider":
@@ -29,9 +22,13 @@ function getRoleHomePath(role) {
 
 export default function PublicRoute() {
   const token = Cookies.get("token");
-  const user = getCurrentUser();
+  const user = useSelector((state) => state.user?.user ?? null);
+  const loading = useSelector((state) => Boolean(state.user?.loading));
 
-  // Agar user pehle se logged in hai to uske dashboard par bhej dein
+  if (loading) {
+    return null;
+  }
+
   if (token && user) {
     return <Navigate to={getRoleHomePath(user.role)} replace />;
   }

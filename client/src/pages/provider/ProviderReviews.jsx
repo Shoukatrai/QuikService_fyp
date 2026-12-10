@@ -19,6 +19,15 @@ import SellerLayout from "../../components/provider/ProviderLayout";
 const API_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
+function getAuthToken() {
+  return (
+    Cookies.get("token") ||
+    localStorage.getItem("token") ||
+    localStorage.getItem("accessToken") ||
+    ""
+  );
+}
+
 function normalizeReview(item, idx = 0) {
   const customer = item.customer || item.customerId || {};
   const service = item.service || item.serviceId || {};
@@ -65,9 +74,7 @@ function RatingStars({ rating, size = 15 }) {
             key={starNum}
             size={size}
             className={
-              filled
-                ? "fill-accent-500 text-accent-500"
-                : "text-slate-300"
+              filled ? "fill-amber-400 text-amber-400" : "text-muted/35"
             }
           />
         );
@@ -90,7 +97,7 @@ const ProviderReviews = () => {
   const [isSubmittingReply, setIsSubmittingReply] = useState(false);
 
   const fetchReviews = useCallback(async () => {
-    const token = Cookies.get("token");
+    const token = getAuthToken();
     if (!token) {
       setReviews([]);
       setSummaryFromApi(null);
@@ -100,13 +107,14 @@ const ProviderReviews = () => {
 
     setIsLoading(true);
     try {
-      const res = await axios.get(`${API_URL}/provider/reviews`, {
+      const res = await axios.get(`${API_URL}/reviews/provider`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
       const list =
         res.data?.reviews ||
         res.data?.items ||
+        res.data?.data ||
         (Array.isArray(res.data) ? res.data : []);
 
       if (res.data?.summary) {
@@ -151,13 +159,15 @@ const ProviderReviews = () => {
 
   const handleReplySubmit = async (e) => {
     e.preventDefault();
+    if (!replyTarget) return;
+
     const trimmed = replyText.trim();
     if (!trimmed) {
       setReplyError("Please write a reply before submitting.");
       return;
     }
 
-    const token = Cookies.get("token");
+    const token = getAuthToken();
     if (!token) {
       toast.error("Please sign in again to reply to reviews.");
       return;
@@ -166,12 +176,22 @@ const ProviderReviews = () => {
     setIsSubmittingReply(true);
     setReplyError("");
 
+    const endpoint = `${API_URL}/reviews/provider/${replyTarget.id}/reply`;
+    const config = { headers: { Authorization: `Bearer ${token}` } };
+
     try {
-      await axios.post(
-        `${API_URL}/provider/reviews/${replyTarget.id}/reply`,
-        { reply: trimmed },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      try {
+        await axios.post(endpoint, { reply: trimmed }, config);
+      } catch (postErr) {
+        if (
+          postErr.response?.status === 404 ||
+          postErr.response?.status === 405
+        ) {
+          await axios.patch(endpoint, { reply: trimmed }, config);
+        } else {
+          throw postErr;
+        }
+      }
 
       setReviews((prev) =>
         prev.map((rev) =>
@@ -241,22 +261,22 @@ const ProviderReviews = () => {
             <div>
               <Link
                 to="/seller/dashboard"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-brand-700"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-brand-500"
               >
                 <ArrowLeft size={14} />
                 Back to Provider Dashboard
               </Link>
 
-              <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-brand-600">
+              <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-brand-500 dark:text-brand-400">
                 <Star size={16} />
                 CUSTOMER FEEDBACK
               </p>
 
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
                 My Reviews
               </h1>
 
-              <p className="mt-1.5 text-sm text-slate-500">
+              <p className="mt-1.5 text-sm text-muted">
                 View ratings and feedback from customers and respond to build
                 trust.
               </p>
@@ -264,7 +284,7 @@ const ProviderReviews = () => {
 
             <Link
               to="/provider/earnings"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-ink-900 shadow-lg shadow-accent-500/25 transition-all hover:-translate-y-0.5 hover:bg-accent-400"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition-all hover:-translate-y-0.5 hover:bg-brand-600"
             >
               View Earnings
             </Link>
@@ -272,82 +292,74 @@ const ProviderReviews = () => {
 
           {/* Rating Summary Cards */}
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-colors">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted">
                   Average Rating
                 </span>
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-600">
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
                   <Star size={18} />
                 </div>
               </div>
               <div className="mt-3 flex items-baseline gap-2">
-                <p className="text-2xl font-extrabold text-ink-900">
-                  {avgRating}
-                </p>
-                <span className="text-xs font-semibold text-slate-400">
-                  / 5.0
-                </span>
+                <p className="text-2xl font-extrabold text-ink">{avgRating}</p>
+                <span className="text-xs font-semibold text-muted">/ 5.0</span>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
-                Overall customer rating
-              </p>
+              <p className="mt-1 text-xs text-muted">Overall customer rating</p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-colors">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted">
                   Total Reviews
                 </span>
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand-500/15 text-brand-600 dark:text-brand-300">
                   <User size={18} />
                 </div>
               </div>
-              <p className="mt-3 text-2xl font-extrabold text-ink-900">
+              <p className="mt-3 text-2xl font-extrabold text-ink">
                 {totalReviews}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Verified job feedback
-              </p>
+              <p className="mt-1 text-xs text-muted">Verified job feedback</p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-colors">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted">
                   5-Star Reviews
                 </span>
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                   <Star size={18} />
                 </div>
               </div>
-              <p className="mt-3 text-2xl font-extrabold text-ink-900">
+              <p className="mt-3 text-2xl font-extrabold text-ink">
                 {fiveStarCount}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-muted">
                 Top-rated service completions
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-colors">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted">
                   Response Rate
                 </span>
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand-500/15 text-brand-600 dark:text-brand-300">
                   <MessageSquareReply size={18} />
                 </div>
               </div>
-              <p className="mt-3 text-2xl font-extrabold text-ink-900">
+              <p className="mt-3 text-2xl font-extrabold text-ink">
                 {responseRate}%
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-muted">
                 {repliedCount} of {reviews.length} replied
               </p>
             </div>
           </section>
 
           {/* Rating Filter Tabs & Search Bar */}
-          <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:p-5">
+          <section className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm transition-colors lg:flex-row lg:items-center lg:p-5">
             <div className="flex flex-wrap items-center gap-2">
               {[
                 { key: "all", label: `All (${reviews.length})` },
@@ -361,10 +373,10 @@ const ProviderReviews = () => {
                     key={tab.key}
                     type="button"
                     onClick={() => setRatingFilter(tab.key)}
-                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                       active
-                        ? "bg-brand-600 text-white shadow-sm"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        ? "bg-brand-500 text-white shadow-sm shadow-brand-600/20"
+                        : "border border-line bg-surface-alt text-muted hover:border-brand-500/40 hover:text-ink"
                     }`}
                   >
                     {tab.label}
@@ -373,7 +385,7 @@ const ProviderReviews = () => {
               })}
 
               {isLoading && (
-                <span className="ml-2 text-xs font-medium text-slate-400">
+                <span className="ml-2 text-xs font-medium text-muted">
                   Loading from database...
                 </span>
               )}
@@ -382,14 +394,14 @@ const ProviderReviews = () => {
             <div className="relative w-full lg:w-72">
               <Search
                 size={16}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
               />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search customer, service, comment..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-line bg-surface-alt py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-muted transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15 focus:outline-none"
               />
             </div>
           </section>
@@ -397,18 +409,18 @@ const ProviderReviews = () => {
           {/* Reviews List */}
           <section>
             {isLoading && reviews.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+              <div className="rounded-2xl border border-line bg-surface p-10 text-center text-sm text-muted">
                 Loading reviews...
               </div>
             ) : filteredReviews.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-                <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-600">
+              <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
+                <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-brand-500/15 text-brand-500 dark:text-brand-300">
                   <Star size={22} />
                 </div>
-                <h2 className="mt-3 text-base font-bold text-ink-900">
+                <h2 className="mt-3 text-base font-bold text-ink">
                   No reviews found
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-muted">
                   {searchQuery || ratingFilter !== "all"
                     ? "Try clearing the search query or changing the rating filter."
                     : "Customer reviews on completed bookings will appear here."}
@@ -419,20 +431,20 @@ const ProviderReviews = () => {
                 {filteredReviews.map((rev) => (
                   <div
                     key={rev.id}
-                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-200 hover:shadow-md"
+                    className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 shadow-sm transition-all hover:border-brand-500/50 hover:shadow-md hover:shadow-navy-950/5 dark:hover:shadow-navy-950/40"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-sm font-extrabold text-brand-700">
+                          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-sm font-extrabold text-brand-600 dark:text-brand-300">
                             {rev.customerName.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <h3 className="text-base font-bold text-ink-900">
+                            <h3 className="text-base font-bold text-ink">
                               {rev.customerName}
                             </h3>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                              <span className="font-semibold text-brand-700">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+                              <span className="font-semibold text-brand-600 dark:text-brand-300">
                                 {rev.bookingCode}
                               </span>
                               <span>·</span>
@@ -446,43 +458,44 @@ const ProviderReviews = () => {
 
                         <div className="flex flex-col items-end gap-1">
                           <RatingStars rating={rev.rating} />
-                          <span className="text-xs font-bold text-slate-700">
+                          <span className="text-xs font-bold text-ink">
                             {rev.rating}.0 / 5.0
                           </span>
                         </div>
                       </div>
 
-                      <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                        <Layers size={13} className="text-brand-600" />
+                      <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-ink/90">
+                        <Layers size={13} className="text-brand-500" />
                         <span>{rev.serviceTitle}</span>
-                        <span className="text-slate-400">({rev.category})</span>
+                        <span className="text-muted">({rev.category})</span>
                       </div>
 
-                      <p className="mt-3 text-sm leading-relaxed text-slate-700">
-                        {rev.comment || "Customer left a rating without written comment."}
+                      <p className="mt-3 text-sm leading-relaxed text-ink/90">
+                        {rev.comment ||
+                          "Customer left a rating without written comment."}
                       </p>
 
                       {rev.reply && (
-                        <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/50 p-3.5 text-xs text-slate-700">
-                          <p className="font-bold text-brand-800">
+                        <div className="mt-4 rounded-xl border border-brand-500/25 bg-brand-500/10 p-3.5 text-xs">
+                          <p className="font-bold text-brand-600 dark:text-brand-300">
                             Your Response
                           </p>
-                          <p className="mt-1 leading-relaxed text-slate-600">
+                          <p className="mt-1 leading-relaxed text-ink/90">
                             {rev.reply}
                           </p>
                         </div>
                       )}
                     </div>
 
-                    <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                      <span className="text-xs font-medium text-slate-400">
+                    <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
+                      <span className="text-xs font-medium text-muted">
                         ID: {rev.id}
                       </span>
 
                       <button
                         type="button"
                         onClick={() => openReplyModal(rev)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-brand-600 hover:text-white"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-alt px-3.5 py-2 text-xs font-bold text-ink transition hover:border-brand-500 hover:bg-brand-500 hover:text-white cursor-pointer"
                       >
                         <MessageSquareReply size={14} />
                         {rev.reply ? "Edit Reply" : "Reply"}
@@ -498,21 +511,21 @@ const ProviderReviews = () => {
         {/* Reply Modal */}
         {replyTarget && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/50 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/65 p-4 backdrop-blur-xs"
             role="dialog"
             aria-modal="true"
             aria-labelledby="reply-modal-title"
           >
-            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-              <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+            <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-2xl shadow-navy-950/20 dark:shadow-navy-950/70">
+              <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-600">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-500 dark:text-brand-400">
                     <MessageSquareReply size={14} />
                     Reply to Review
                   </span>
                   <h2
                     id="reply-modal-title"
-                    className="mt-1 text-xl font-extrabold text-ink-900"
+                    className="mt-1 text-xl font-extrabold text-ink"
                   >
                     {replyTarget.customerName}
                   </h2>
@@ -521,22 +534,22 @@ const ProviderReviews = () => {
                 <button
                   type="button"
                   onClick={closeReplyModal}
-                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                  className="rounded-lg p-1.5 text-muted transition hover:bg-surface-alt hover:text-ink cursor-pointer"
                   aria-label="Close reply modal"
                 >
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-600">
+              <div className="mt-4 rounded-xl border border-line/60 bg-surface-alt p-3.5 text-xs text-muted">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-ink-900">
+                  <span className="font-semibold text-ink">
                     {replyTarget.serviceTitle}
                   </span>
                   <RatingStars rating={replyTarget.rating} size={13} />
                 </div>
                 {replyTarget.comment && (
-                  <p className="mt-2 italic text-slate-600">
+                  <p className="mt-2 italic text-muted">
                     &ldquo;{replyTarget.comment}&rdquo;
                   </p>
                 )}
@@ -544,7 +557,7 @@ const ProviderReviews = () => {
 
               <form onSubmit={handleReplySubmit} className="mt-4 space-y-4">
                 {replyError && (
-                  <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
+                  <div className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
                     {replyError}
                   </div>
                 )}
@@ -552,7 +565,7 @@ const ProviderReviews = () => {
                 <div>
                   <label
                     htmlFor="provider-reply-input"
-                    className="block text-xs font-bold uppercase tracking-wide text-slate-700"
+                    className="block text-xs font-bold uppercase tracking-wide text-ink"
                   >
                     Your Reply *
                   </label>
@@ -562,16 +575,16 @@ const ProviderReviews = () => {
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                     placeholder="Thank the customer or address their feedback politely..."
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+                <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
                   <button
                     type="button"
                     onClick={closeReplyModal}
                     disabled={isSubmittingReply}
-                    className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+                    className="rounded-xl border border-line bg-surface-alt px-4 py-2 text-sm font-semibold text-ink transition hover:border-brand-500/40 hover:text-brand-500 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -579,7 +592,7 @@ const ProviderReviews = () => {
                   <button
                     type="submit"
                     disabled={isSubmittingReply}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-brand-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                   >
                     <Send size={14} />
                     {isSubmittingReply ? "Sending..." : "Save Reply"}

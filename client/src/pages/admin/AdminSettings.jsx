@@ -157,31 +157,33 @@ const AdminSettings = () => {
     <AdminLayout>
       <div className="space-y-8">
         {/* Header */}
-        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:flex-row sm:items-center">
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-6 shadow-2xs transition-colors sm:flex-row sm:items-center">
           <div>
             <Link
               to="/admin/dashboard"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-brand-700"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-brand-500"
             >
               <ArrowLeft size={14} />
               Back to Admin Overview
             </Link>
 
-            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">
-              <Settings size={14} />
-              Admin Configuration
-            </span>
+            <div className="mt-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/15 px-3 py-1 text-xs font-bold text-brand-600 dark:text-brand-300">
+                <Settings size={14} />
+                Admin Configuration
+              </span>
+            </div>
 
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink-900">
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
               Admin Settings
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-muted">
               KYC verification rules, review moderation, aur admin account
               password manage karein.
             </p>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+          <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-400 sm:self-auto">
             <ShieldCheck size={14} />
             Administrator
           </span>
@@ -190,32 +192,32 @@ const AdminSettings = () => {
         {/* Platform & KYC Controls */}
         <form
           onSubmit={handleSavePlatformSettings}
-          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:p-8"
+          className="space-y-5 rounded-2xl border border-line bg-surface p-6 shadow-2xs transition-colors sm:p-8"
         >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div className="flex items-center justify-between border-b border-line pb-4">
             <div className="flex items-center gap-2.5">
-              <SlidersHorizontal size={18} className="text-brand-600" />
+              <SlidersHorizontal size={18} className="text-brand-500" />
               <div>
-                <h2 className="text-base font-bold text-ink-900">
+                <h2 className="text-base font-bold text-ink">
                   Platform &amp; Verification Rules
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   Provider onboarding aur review moderation preferences.
                 </p>
               </div>
             </div>
             {loadingSettings && (
-              <span className="text-xs text-slate-400">Loading...</span>
+              <span className="text-xs text-muted">Loading...</span>
             )}
           </div>
 
           <div className="space-y-4">
-            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line bg-surface-alt p-4 transition hover:border-brand-500/40">
               <div>
-                <p className="text-sm font-bold text-ink-900">
+                <p className="text-sm font-bold text-ink">
                   Require Verification Document for KYC
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   Provider KYC submit karte waqt document attach karna mandatory
                   rakhein.
                 </p>
@@ -224,16 +226,16 @@ const AdminSettings = () => {
                 type="checkbox"
                 checked={platformSettings.requireDocumentForKyc}
                 onChange={() => handleToggle("requireDocumentForKyc")}
-                className="h-4 w-4 accent-brand-600"
+                className="h-4 w-4 accent-brand-500 cursor-pointer"
               />
             </label>
 
-            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line bg-surface-alt p-4 transition hover:border-brand-500/40">
               <div>
-                <p className="text-sm font-bold text-ink-900">
+                <p className="text-sm font-bold text-ink">
                   AI Review Moderation &amp; Flagging
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   Suspicious ya abusive reviews ko automatic flag kar ke admin
                   review ke liye queue karein.
                 </p>
@@ -242,16 +244,16 @@ const AdminSettings = () => {
                 type="checkbox"
                 checked={platformSettings.aiReviewModerationEnabled}
                 onChange={() => handleToggle("aiReviewModerationEnabled")}
-                className="h-4 w-4 accent-brand-600"
+                className="h-4 w-4 accent-brand-500 cursor-pointer"
               />
             </label>
 
-            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line bg-surface-alt p-4 transition hover:border-brand-500/40">
               <div>
-                <p className="text-sm font-bold text-ink-900">
+                <p className="text-sm font-bold text-ink">
                   Auto-Approve Provider Applications
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   Production/FYP mein manual review ke liye off rakhna behtar
                   hai.
                 </p>
@@ -260,13 +262,13 @@ const AdminSettings = () => {
                 type="checkbox"
                 checked={platformSettings.autoApproveProviders}
                 onChange={() => handleToggle("autoApproveProviders")}
-                className="h-4 w-4 accent-brand-600"
+                className="h-4 w-4 accent-brand-500 cursor-pointer"
               />
             </label>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-slate-700">
+            <label className="mb-1.5 block text-xs font-bold text-ink">
               Platform Notice / Announcement Note
             </label>
             <input
@@ -280,15 +282,15 @@ const AdminSettings = () => {
                 }))
               }
               placeholder="e.g. KYC reviews are processed within 24 hours."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+              className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
             />
           </div>
 
-          <div className="flex justify-end border-t border-slate-100 pt-4">
+          <div className="flex justify-end border-t border-line pt-4">
             <button
               type="submit"
               disabled={savingSettings}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               <Save size={16} />
               {savingSettings ? "Saving..." : "Save Admin Settings"}
@@ -299,15 +301,15 @@ const AdminSettings = () => {
         {/* Admin Password Change */}
         <form
           onSubmit={handlePasswordChange}
-          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:p-8"
+          className="space-y-5 rounded-2xl border border-line bg-surface p-6 shadow-2xs transition-colors sm:p-8"
         >
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-            <Lock size={18} className="text-brand-600" />
+          <div className="flex items-center gap-2.5 border-b border-line pb-4">
+            <Lock size={18} className="text-brand-500" />
             <div>
-              <h2 className="text-base font-bold text-ink-900">
+              <h2 className="text-base font-bold text-ink">
                 Change Admin Password
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted">
                 Admin account ka password update karein.
               </p>
             </div>
@@ -315,7 +317,7 @@ const AdminSettings = () => {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">
+              <label className="mb-1.5 block text-xs font-bold text-ink">
                 Current Password
               </label>
               <input
@@ -328,12 +330,12 @@ const AdminSettings = () => {
                   }))
                 }
                 required
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">
+              <label className="mb-1.5 block text-xs font-bold text-ink">
                 New Password
               </label>
               <input
@@ -347,12 +349,12 @@ const AdminSettings = () => {
                 }
                 required
                 minLength={8}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">
+              <label className="mb-1.5 block text-xs font-bold text-ink">
                 Confirm New Password
               </label>
               <input
@@ -366,18 +368,18 @@ const AdminSettings = () => {
                 }
                 required
                 minLength={8}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <button
               type="button"
               onClick={() =>
                 handleSignOut(null, { redirectTo: "/login", callApi: true })
               }
-              className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-100"
+              className="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-500/20 dark:text-rose-400 cursor-pointer"
             >
               <LogOut size={15} />
               Sign Out
@@ -386,7 +388,7 @@ const AdminSettings = () => {
             <button
               type="submit"
               disabled={savingPass}
-              className="inline-flex items-center gap-2 rounded-xl bg-ink-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-xs font-bold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               <KeyRound size={15} />
               {savingPass ? "Updating..." : "Update Password"}

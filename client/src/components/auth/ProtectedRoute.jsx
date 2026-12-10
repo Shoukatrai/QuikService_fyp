@@ -1,21 +1,12 @@
 import React from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { useSelector } from "react-redux";
 import Cookies from "js-cookie";
 
-function getCurrentUser() {
-  const rawUser =
-    localStorage.getItem("user") || sessionStorage.getItem("user");
-  if (!rawUser) return null;
-
-  try {
-    return JSON.parse(rawUser);
-  } catch {
-    return null;
-  }
-}
-
 function getRoleHomePath(role) {
-  switch (role) {
+  const normalizedRole = String(role || "").trim().toLowerCase();
+
+  switch (normalizedRole) {
     case "admin":
       return "/admin/dashboard";
     case "provider":
@@ -30,15 +21,24 @@ function getRoleHomePath(role) {
 export default function ProtectedRoute({ allowedRoles = [] }) {
   const location = useLocation();
   const token = Cookies.get("token");
-  const user = getCurrentUser();
+  const user = useSelector((state) => state.user?.user ?? null);
+  const loading = useSelector((state) => Boolean(state.user?.loading));
+
+  if (loading) {
+    return null;
+  }
 
   if (!token || !user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // 2. Role check karein
-  if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
-    return <Navigate to={getRoleHomePath(user.role)} replace />;
+  if (allowedRoles.length > 0) {
+    const userRole = String(user.role || "").trim().toLowerCase();
+    const allowed = allowedRoles.map((r) => String(r).trim().toLowerCase());
+
+    if (!allowed.includes(userRole)) {
+      return <Navigate to={getRoleHomePath(user.role)} replace />;
+    }
   }
 
   return <Outlet />;

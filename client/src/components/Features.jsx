@@ -3,7 +3,7 @@ import SectionHeading from "./SectionHeading.jsx";
 const Icon = ({ children }) => (
   <svg
     viewBox="0 0 24 24"
-    className="h-6 w-6"
+    className="h-5 w-5 sm:h-6 sm:w-6"
     fill="none"
     stroke="currentColor"
     strokeWidth="2"
@@ -43,9 +43,7 @@ const FEATURES = [
   {
     title: "In-app chat",
     desc: "Talk to your provider inside the booking, so details never get lost in scattered messages.",
-    icon: (
-      <path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12Z" />
-    ),
+    icon: <path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12Z" />,
   },
   {
     title: "AI-assisted reviews",
@@ -85,8 +83,14 @@ export default function Features() {
   return (
     <section
       id="why"
-      className="scroll-mt-24 bg-white py-20 transition-colors duration-300 dark:bg-slate-950 sm:py-24"
+      className="relative isolate scroll-mt-24 overflow-hidden bg-page py-12 text-ink transition-colors sm:py-16 lg:py-20"
     >
+      {/* Ambient Glow */}
+      <div className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute left-6 top-12 h-64 w-64 rounded-full bg-brand-500/15 blur-[110px] sm:left-12 sm:top-16 sm:h-80 sm:w-80 sm:blur-[130px]" />
+        <div className="absolute bottom-8 right-6 h-56 w-56 rounded-full bg-brand-300/10 blur-[110px] sm:h-72 sm:w-72" />
+      </div>
+
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Why QuikService"
@@ -94,21 +98,23 @@ export default function Features() {
           subtitle="Everything you need to hire help — or find work — with confidence."
         />
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <div
               key={f.title}
-              className="rounded-3xl bg-white p-6 ring-1 ring-slate-200 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-600/10 dark:bg-slate-900 dark:ring-slate-800 dark:hover:ring-brand-500/40"
+              className="group rounded-2xl border border-line bg-surface/90 p-5 shadow-xl shadow-navy-950/5 transition-all duration-300 hover:-translate-y-1 hover:border-brand-500/60 hover:bg-surface-alt hover:shadow-2xl hover:shadow-brand-500/15 dark:shadow-navy-950/40 sm:rounded-3xl sm:p-6"
             >
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/25">
-                <Icon>{f.icon}</Icon>
-              </span>
+              <div className="flex items-center gap-3.5 sm:block">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-500/30 transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12 sm:rounded-2xl">
+                  <Icon>{f.icon}</Icon>
+                </span>
 
-              <h3 className="mt-5 text-lg font-bold text-ink-900 transition-colors dark:text-white">
-                {f.title}
-              </h3>
+                <h3 className="text-base font-bold text-ink sm:mt-5 sm:text-lg">
+                  {f.title}
+                </h3>
+              </div>
 
-              <p className="mt-1.5 leading-relaxed text-slate-600 transition-colors dark:text-slate-400">
+              <p className="mt-2.5 text-sm leading-relaxed text-muted sm:mt-1.5 sm:text-base">
                 {f.desc}
               </p>
             </div>

@@ -171,16 +171,16 @@ const ProviderVerification = () => {
     <SellerLayout>
       <div className="space-y-6">
         {/* Page Header */}
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-6 shadow-sm transition-colors sm:flex-row sm:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/15 px-3 py-1 text-xs font-bold text-brand-600 dark:text-brand-300">
               <ShieldCheck size={14} />
               Provider KYC Verification
             </span>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink-900">
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
               Account Verification
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-muted">
               Apni identity aur service details verify karwayein taake bookings
               aur dashboard features unlock ho sakein.
             </p>
@@ -189,19 +189,19 @@ const ProviderVerification = () => {
           {/* Status Pill */}
           <div>
             {isVerified && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-400">
                 <CheckCircle2 size={15} />
                 Approved & Verified
               </span>
             )}
             {isPending && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-700 ring-1 ring-amber-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3.5 py-1.5 text-xs font-bold text-amber-600 ring-1 ring-amber-500/30 dark:text-amber-400">
                 <Clock size={15} />
                 Under Admin Review
               </span>
             )}
             {isRejected && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3.5 py-1.5 text-xs font-bold text-red-700 ring-1 ring-red-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-3.5 py-1.5 text-xs font-bold text-rose-600 ring-1 ring-rose-500/30 dark:text-rose-400">
                 <AlertCircle size={15} />
                 Rejected — Resubmit
               </span>
@@ -211,16 +211,16 @@ const ProviderVerification = () => {
 
         {/* State 1: Already Verified */}
         {isVerified && (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6">
+          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-6 transition-colors">
             <div className="flex items-start gap-3.5">
-              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white">
+              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-600/20">
                 <CheckCircle2 size={22} />
               </div>
               <div>
-                <h2 className="text-base font-bold text-emerald-950">
+                <h2 className="text-base font-bold text-emerald-800 dark:text-emerald-200">
                   Aapka Provider Account Verified Hai
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-emerald-800">
+                <p className="mt-1 text-xs leading-relaxed text-emerald-700 dark:text-emerald-300/90">
                   Ab aap apni services list kar sakte hain, customer booking
                   requests accept kar sakte hain, aur active jobs manage kar
                   sakte hain.
@@ -232,42 +232,40 @@ const ProviderVerification = () => {
 
         {/* State 2: Pending Review */}
         {!isVerified && isPending && (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-6">
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/15 p-6 transition-colors">
             <div className="flex items-start gap-3.5">
-              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500 text-white">
+              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500 text-white shadow-sm shadow-amber-500/25">
                 <Clock size={22} />
               </div>
-              <div>
-                <h2 className="text-base font-bold text-amber-950">
+              <div className="flex-1">
+                <h2 className="text-base font-bold text-amber-800 dark:text-amber-200">
                   Verification Request Admin Review Mein Hai
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-amber-800">
+                <p className="mt-1 text-xs leading-relaxed text-amber-700 dark:text-amber-300/90">
                   Aapki documents aur details submit ho chuki hain. Approval
                   milte hi sidebar ke sab options (Dashboard, Bookings,
                   Services, Earnings) automatically unlock ho jayenge.
                 </p>
-                <div className="mt-4 grid gap-2 rounded-xl border border-amber-200/80 bg-white/80 p-4 text-xs text-slate-700 sm:grid-cols-3">
+                <div className="mt-4 grid gap-3 rounded-xl border border-line bg-surface p-4 text-xs text-ink sm:grid-cols-3">
                   <div>
-                    <span className="block text-[11px] text-slate-400">
+                    <span className="block text-[11px] text-muted">
                       Category
                     </span>
-                    <span className="font-bold">
+                    <span className="font-bold text-ink">
                       {user?.primaryCategory || "—"}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-400">
+                    <span className="block text-[11px] text-muted">
                       Service Area
                     </span>
-                    <span className="font-bold">
+                    <span className="font-bold text-ink">
                       {user?.serviceArea || "—"}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-400">
-                      Status
-                    </span>
-                    <span className="font-bold text-amber-700">
+                    <span className="block text-[11px] text-muted">Status</span>
+                    <span className="font-bold text-amber-600 dark:text-amber-400">
                       Pending Approval
                     </span>
                   </div>
@@ -281,10 +279,10 @@ const ProviderVerification = () => {
         {!isVerified && !isPending && (
           <form
             onSubmit={handleSubmit}
-            className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:p-8"
+            className="space-y-6 rounded-2xl border border-line bg-surface p-6 shadow-sm transition-colors sm:p-8"
           >
             {isRejected && user?.rejectionReason && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700">
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-600 dark:text-rose-400">
                 <p className="font-bold">Previous Submission Rejected:</p>
                 <p className="mt-1">{user.rejectionReason}</p>
               </div>
@@ -293,8 +291,8 @@ const ProviderVerification = () => {
             <div className="grid gap-5 sm:grid-cols-2">
               {/* CNIC */}
               <div>
-                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                  <CreditCard size={14} className="text-brand-600" />
+                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink">
+                  <CreditCard size={14} className="text-brand-500" />
                   CNIC Number *
                 </label>
                 <input
@@ -304,9 +302,9 @@ const ProviderVerification = () => {
                   onChange={handleChange}
                   placeholder="42101-1234567-1"
                   required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                  className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
                 />
-                <p className="mt-1 text-[11px] text-slate-400">
+                <p className="mt-1 text-[11px] text-muted">
                   13-digit Pakistani CNIC (privacy protected, sirf admin
                   verification ke liye)
                 </p>
@@ -314,8 +312,8 @@ const ProviderVerification = () => {
 
               {/* Primary Category */}
               <div>
-                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                  <Briefcase size={14} className="text-brand-600" />
+                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink">
+                  <Briefcase size={14} className="text-brand-500" />
                   Primary Service Category *
                 </label>
                 <select
@@ -323,11 +321,17 @@ const ProviderVerification = () => {
                   value={form.primaryCategory}
                   onChange={handleChange}
                   required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                  className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15 cursor-pointer"
                 >
-                  <option value="">Select category...</option>
+                  <option value="" className="bg-surface text-muted">
+                    Select category...
+                  </option>
                   {SERVICE_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
+                    <option
+                      key={cat}
+                      value={cat}
+                      className="bg-surface text-ink"
+                    >
                       {cat}
                     </option>
                   ))}
@@ -336,8 +340,8 @@ const ProviderVerification = () => {
 
               {/* Service Area */}
               <div>
-                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                  <MapPin size={14} className="text-brand-600" />
+                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink">
+                  <MapPin size={14} className="text-brand-500" />
                   Service Area / City *
                 </label>
                 <input
@@ -347,14 +351,14 @@ const ProviderVerification = () => {
                   onChange={handleChange}
                   placeholder="e.g. Gulshan-e-Iqbal, Karachi"
                   required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                  className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
                 />
               </div>
 
               {/* Experience */}
               <div>
-                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                  <Clock size={14} className="text-brand-600" />
+                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink">
+                  <Clock size={14} className="text-brand-500" />
                   Experience (Years)
                 </label>
                 <input
@@ -365,15 +369,15 @@ const ProviderVerification = () => {
                   value={form.experienceYears}
                   onChange={handleChange}
                   placeholder="e.g. 3"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                  className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
                 />
               </div>
             </div>
 
             {/* Bio / Skills Summary */}
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                <FileText size={14} className="text-brand-600" />
+              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink">
+                <FileText size={14} className="text-brand-500" />
                 Work Experience & Skills Summary
               </label>
               <textarea
@@ -382,15 +386,15 @@ const ProviderVerification = () => {
                 value={form.bio}
                 onChange={handleChange}
                 placeholder="Apne kaam, tools, aur expertise ke baray mein mukhtasir likhein..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
               />
             </div>
 
-            <div className="flex items-center justify-end border-t border-slate-100 pt-4">
+            <div className="flex items-center justify-end border-t border-line pt-4">
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
                 <Send size={16} />
                 {submitting ? "Submitting..." : "Submit for Verification"}

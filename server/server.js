@@ -8,6 +8,7 @@ import jwt from "jsonwebtoken";
 import { Server } from "socket.io";
 
 import connectDB from "./config/db.js";
+import { registerChatHandlers } from "./sockets/chatSocket.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import bookingRoutes from "./routes/bookingRoutes.js";
@@ -22,7 +23,7 @@ import settingsRoutes from "./routes/settingsRoutes.js";
 import supportRoutes from "./routes/supportRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
 import verificationRoutes from "./routes/verificationRoutes.js";
-
+import reviewRoutes from "./routes/reviewRoutes.js" 
 const app = express();
 const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
 const PORT = process.env.PORT || 5000;
@@ -62,7 +63,6 @@ app.get("/", (req, res) => {
 // Feature Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/booking", bookingRoutes);
-app.use("/api/bookings", bookingRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/admin", adminRoutes);
@@ -70,7 +70,7 @@ app.use("/api/provider", providerRoutes);
 app.use("/api/provider", providerBookingRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/ai", aiRoutes);
-
+app.use("/api/reviews", reviewRoutes);
 // Shared / Root API Routes
 app.use("/api", verificationRoutes);
 app.use("/api", profileRoutes);
@@ -126,6 +126,8 @@ io.use((socket, next) => {
 io.on("connection", (socket) => {
   console.log("User connected:", socket.user.id);
   socket.join(`user:${socket.user.id}`);
+
+  registerChatHandlers(io, socket);
 
   socket.on("disconnect", () => {
     console.log("User disconnected:", socket.user.id);

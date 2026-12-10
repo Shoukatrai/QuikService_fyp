@@ -215,12 +215,7 @@ export const login = async (req, res, next) => {
       success: true,
       message: "Login successful",
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
+      user,
     });
   } catch (error) {
     return res.status(500).json({
@@ -230,10 +225,10 @@ export const login = async (req, res, next) => {
   }
 };
 
-// Get logged-in user
 export const getMe = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user.id);
+    const userId = req.user?.id || req.user?._id;
+    const user = await User.findById(userId).select("-password");
 
     if (!user || !user.isActive) {
       return res.status(404).json({
@@ -247,7 +242,11 @@ export const getMe = async (req, res, next) => {
       user,
     });
   } catch (error) {
-    next(error);
+    console.error("getMe error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to fetch current user",
+    });
   }
 };
 

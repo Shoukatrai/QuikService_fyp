@@ -11,6 +11,7 @@ import {
   Save,
   ArrowLeft,
   Camera,
+  FileText,
 } from "lucide-react";
 import AdminLayout from "../../components/admin/AdminLayout";
 
@@ -146,31 +147,33 @@ const AdminProfile = () => {
     <AdminLayout>
       <div className="space-y-8">
         {/* Header */}
-        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:flex-row sm:items-center">
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-6 shadow-2xs transition-colors sm:flex-row sm:items-center">
           <div>
             <Link
               to="/admin/dashboard"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-brand-700"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-brand-500"
             >
               <ArrowLeft size={14} />
               Back to Admin Overview
             </Link>
 
-            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">
-              <User size={14} />
-              Admin Account
-            </span>
+            <div className="mt-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/15 px-3 py-1 text-xs font-bold text-brand-600 dark:text-brand-300">
+                <User size={14} />
+                Admin Account
+              </span>
+            </div>
 
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink-900">
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
               Admin Profile
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-muted">
               Apni profile details aur avatar update karein jo header mein show
               hoti hain.
             </p>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+          <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-400 sm:self-auto">
             <ShieldCheck size={14} />
             Administrator
           </span>
@@ -179,15 +182,16 @@ const AdminProfile = () => {
         {/* Profile Form */}
         <form
           onSubmit={handleSubmit}
-          className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:p-8"
+          className="space-y-6 rounded-2xl border border-line bg-surface p-6 shadow-2xs transition-colors sm:p-8"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-6">
+          {/* Avatar Section */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-6">
             <div className="flex items-center gap-4">
               {formData.avatar ? (
                 <img
                   src={formData.avatar}
                   alt={formData.name || "Admin Avatar"}
-                  className="h-20 w-20 rounded-2xl object-cover ring-2 ring-brand-100"
+                  className="h-20 w-20 rounded-2xl object-cover ring-2 ring-brand-500/30"
                 />
               ) : (
                 <div className="grid h-20 w-20 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/20">
@@ -196,15 +200,15 @@ const AdminProfile = () => {
               )}
 
               <div>
-                <h2 className="text-base font-bold text-ink-900">
+                <h2 className="text-base font-bold text-ink">
                   {formData.name || "Administrator"}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   {formData.email || "Admin account"}
                 </p>
 
-                <label className="mt-2.5 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100">
-                  <Camera size={14} className="text-brand-600" />
+                <label className="mt-2.5 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface-alt px-3 py-1.5 text-xs font-bold text-ink transition hover:border-brand-500 hover:text-brand-500">
+                  <Camera size={14} className="text-brand-500" />
                   Change Avatar
                   <input
                     type="file"
@@ -217,14 +221,16 @@ const AdminProfile = () => {
             </div>
 
             {loading && (
-              <span className="text-xs text-slate-400">Loading profile...</span>
+              <span className="text-xs text-muted">Loading profile...</span>
             )}
           </div>
 
+          {/* Form Inputs */}
           <div className="grid gap-5 sm:grid-cols-2">
+            {/* Full Name */}
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                <User size={14} className="text-brand-600" />
+              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink">
+                <User size={14} className="text-brand-500" />
                 Full Name *
               </label>
               <input
@@ -235,26 +241,28 @@ const AdminProfile = () => {
                   setFormData((prev) => ({ ...prev, name: e.target.value }))
                 }
                 placeholder="Enter admin name"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
               />
             </div>
 
+            {/* Email Address (Disabled) */}
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                <Mail size={14} className="text-brand-600" />
+              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink">
+                <Mail size={14} className="text-brand-500" />
                 Email Address
               </label>
               <input
                 type="email"
                 value={formData.email}
                 disabled
-                className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm text-slate-500 outline-none"
+                className="w-full cursor-not-allowed rounded-xl border border-line bg-surface-alt/50 px-3.5 py-2.5 text-sm text-muted opacity-75 outline-none"
               />
             </div>
 
+            {/* Phone Number */}
             <div className="sm:col-span-2">
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                <Phone size={14} className="text-brand-600" />
+              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink">
+                <Phone size={14} className="text-brand-500" />
                 Phone Number
               </label>
               <input
@@ -263,36 +271,38 @@ const AdminProfile = () => {
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, phone: e.target.value }))
                 }
-                placeholder="+92 3XX XXXXXXX"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                placeholder="+92 300 0000000"
+                className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
               />
             </div>
 
+            {/* Bio */}
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                Admin Note / Bio
+              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink">
+                <FileText size={14} className="text-brand-500" />
+                Bio / Role Notes
               </label>
               <textarea
-                rows={3}
-                maxLength={300}
+                rows={4}
                 value={formData.bio}
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, bio: e.target.value }))
                 }
-                placeholder="Short note about platform operations..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                placeholder="Write a short note about your admin role..."
+                className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
               />
             </div>
           </div>
 
-          <div className="flex justify-end border-t border-slate-100 pt-4">
+          {/* Submit Action */}
+          <div className="flex justify-end border-t border-line pt-5">
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
             >
               <Save size={16} />
-              {saving ? "Saving..." : "Save Profile"}
+              {saving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>

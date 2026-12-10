@@ -32,8 +32,7 @@ function getDashboardRoute(role) {
     case "admin":
       return "/admin/dashboard";
     case "provider":
-    case "seller":
-      return "/seller/dashboard";
+      return "/provider/dashboard";
     default:
       return "/customer/dashboard";
   }
@@ -44,8 +43,7 @@ function getProfileRoute(role) {
     case "admin":
       return "/admin/profile";
     case "provider":
-    case "seller":
-      return "/seller/profile";
+      return "/provider/profile";
     default:
       return "/customer/profile";
   }
@@ -79,7 +77,7 @@ const Logo = () => (
     className="flex items-center gap-2.5"
     aria-label="QuikService home"
   >
-    <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/30">
+    <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-500/35">
       <svg
         viewBox="0 0 24 24"
         className="h-5 w-5"
@@ -89,11 +87,11 @@ const Logo = () => (
         <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" />
       </svg>
 
-      <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-accent-500 ring-2 ring-white dark:ring-slate-900" />
+      <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-brand-300 ring-2 ring-surface" />
     </span>
 
-    <span className="text-xl font-extrabold tracking-tight text-ink-900 dark:text-white">
-      Quik<span className="text-brand-600">Service</span>
+    <span className="text-xl font-extrabold tracking-tight text-ink">
+      Quik<span className="text-brand-500">Service</span>
     </span>
   </a>
 );
@@ -107,14 +105,14 @@ const UserAvatar = ({ user, size = "h-9 w-9 text-xs" }) => {
         src={user.avatar}
         alt={user.name || "User avatar"}
         onError={() => setImgError(true)}
-        className={`${size} rounded-full object-cover ring-2 ring-brand-500/30`}
+        className={`${size} rounded-full object-cover ring-2 ring-brand-500/40`}
       />
     );
   }
 
   return (
     <span
-      className={`${size} grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 font-bold text-white ring-2 ring-brand-500/20`}
+      className={`${size} grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 font-bold text-white ring-2 ring-brand-300/30`}
     >
       {getInitials(user?.name)}
     </span>
@@ -123,6 +121,8 @@ const UserAvatar = ({ user, size = "h-9 w-9 text-xs" }) => {
 
 const Navbar = () => {
   const navigate = useNavigate();
+  const { isDark, toggleTheme } = useTheme();
+
   const [open, setOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -130,8 +130,6 @@ const Navbar = () => {
   const [user, setUser] = useState(() => getStoredUser());
 
   const profileMenuRef = useRef(null);
-  const { theme, toggleTheme } = useTheme();
-  const isDark = theme === "dark";
 
   const isLoggedIn = Boolean(
     user && (user._id || user.id || user.email || Cookies.get("token")),
@@ -139,7 +137,6 @@ const Navbar = () => {
   const dashboardUrl = getDashboardRoute(user?.role);
   const profileUrl = getProfileRoute(user?.role);
 
-  // Sync auth state on mount, route change, or storage updates
   useEffect(() => {
     const syncUser = () => setUser(getStoredUser());
     syncUser();
@@ -151,7 +148,6 @@ const Navbar = () => {
     };
   }, []);
 
-  // Scroll effect
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 8);
@@ -162,7 +158,6 @@ const Navbar = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Escape key, outside click, and responsive menu
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") {
@@ -219,7 +214,7 @@ const Navbar = () => {
       onClick={toggleTheme}
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
       title={`Switch to ${isDark ? "light" : "dark"} mode`}
-      className={`inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 transition-all hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-brand-500 dark:hover:bg-slate-700 ${
+      className={`inline-flex items-center justify-center rounded-xl border border-line bg-surface-alt text-ink transition-all hover:border-brand-500 hover:text-brand-500 cursor-pointer ${
         mobile ? "h-12 w-full gap-2" : "h-10 w-10"
       }`}
     >
@@ -234,12 +229,12 @@ const Navbar = () => {
   );
 
   return (
-    <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
+    <header className="sticky top-0 z-50 w-full bg-page/90 px-4 pt-3 pb-2 backdrop-blur-md transition-colors">
       <div
-        className={`mx-auto max-w-7xl rounded-2xl border bg-white/90 backdrop-blur-xl transition-all duration-300 dark:bg-slate-900/90 ${
+        className={`mx-auto max-w-7xl rounded-3xl border bg-surface/95 backdrop-blur-xl transition-all duration-300 ${
           scrolled || open
-            ? "border-slate-200 shadow-xl shadow-ink-900/10 dark:border-slate-700 dark:shadow-black/30"
-            : "border-white/70 shadow-lg shadow-ink-900/5 dark:border-slate-800 dark:shadow-black/20"
+            ? "border-brand-500/60 shadow-xl shadow-navy-950/15 dark:shadow-navy-950/60"
+            : "border-line shadow-lg shadow-navy-950/10 dark:shadow-navy-950/45"
         }`}
       >
         <nav
@@ -252,7 +247,7 @@ const Navbar = () => {
           </div>
 
           {/* Desktop Navigation */}
-          <ul className="hidden items-center gap-1 rounded-full bg-slate-100/80 p-1 ring-1 ring-slate-200/70 dark:bg-slate-800 dark:ring-slate-700 xl:flex">
+          <ul className="hidden items-center gap-1 rounded-full border border-line bg-surface-alt p-1 xl:flex">
             {NAV_LINKS.map((link) => {
               const isActive = active === link.href;
 
@@ -263,8 +258,8 @@ const Navbar = () => {
                     onClick={() => handleNav(link.href)}
                     className={`block rounded-full px-4 py-2 text-sm font-semibold transition-all ${
                       isActive
-                        ? "bg-white text-brand-700 shadow-sm dark:bg-slate-700 dark:text-brand-400"
-                        : "text-slate-600 hover:text-ink-900 dark:text-slate-300 dark:hover:text-white"
+                        ? "bg-brand-500 text-white shadow-md shadow-brand-500/30"
+                        : "text-muted hover:text-ink"
                     }`}
                   >
                     {link.label}
@@ -282,7 +277,7 @@ const Navbar = () => {
               <div className="flex items-center gap-2">
                 <Link
                   to={dashboardUrl}
-                  className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-4 py-2 text-sm font-bold text-white shadow-md shadow-brand-600/25 transition hover:bg-brand-700"
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-500 to-brand-400 px-4 py-2 text-sm font-bold text-white shadow-md shadow-brand-500/30 transition hover:from-brand-600 hover:to-brand-500"
                 >
                   <LayoutDashboard size={15} />
                   Dashboard
@@ -295,27 +290,27 @@ const Navbar = () => {
                     onClick={() => setProfileMenuOpen((prev) => !prev)}
                     aria-expanded={profileMenuOpen}
                     aria-label="Open profile menu"
-                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-2.5 text-left transition hover:border-brand-400 hover:bg-brand-50/50 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-brand-500"
+                    className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-alt py-1 pl-1 pr-2.5 text-left transition hover:border-brand-500 cursor-pointer"
                   >
                     <UserAvatar user={user} size="h-8 w-8 text-xs" />
-                    <span className="max-w-[110px] truncate text-xs font-bold text-ink-900 dark:text-white">
+                    <span className="max-w-[110px] truncate text-xs font-bold text-ink">
                       {user?.name?.split(" ")[0] || "Account"}
                     </span>
                     <ChevronDown
                       size={14}
-                      className={`text-slate-500 transition-transform ${
+                      className={`text-muted transition-transform ${
                         profileMenuOpen ? "rotate-180" : ""
                       }`}
                     />
                   </button>
 
                   {profileMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                      <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
-                        <p className="truncate text-xs font-bold text-ink-900 dark:text-white">
+                    <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-950/20 dark:shadow-navy-950/70">
+                      <div className="border-b border-line px-3 py-2">
+                        <p className="truncate text-xs font-bold text-ink">
                           {user?.name || "QuikService User"}
                         </p>
-                        <p className="mt-0.5 text-[11px] font-semibold capitalize text-brand-600 dark:text-brand-400">
+                        <p className="mt-0.5 text-[11px] font-semibold capitalize text-brand-500 dark:text-brand-300">
                           {user?.role || "customer"}
                         </p>
                       </div>
@@ -323,25 +318,28 @@ const Navbar = () => {
                       <Link
                         to={dashboardUrl}
                         onClick={() => setProfileMenuOpen(false)}
-                        className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition hover:bg-surface-alt"
                       >
-                        <LayoutDashboard size={15} className="text-brand-600" />
+                        <LayoutDashboard
+                          size={15}
+                          className="text-brand-500 dark:text-brand-300"
+                        />
                         Go to Dashboard
                       </Link>
 
                       <Link
                         to={profileUrl}
                         onClick={() => setProfileMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition hover:bg-surface-alt"
                       >
-                        <User size={15} className="text-slate-500" />
+                        <User size={15} className="text-muted" />
                         Profile Settings
                       </Link>
 
                       <button
                         type="button"
                         onClick={handleLogout}
-                        className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                        className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 transition hover:bg-rose-500/10 dark:text-rose-400 cursor-pointer"
                       >
                         <LogOut size={15} />
                         Sign Out
@@ -354,7 +352,7 @@ const Navbar = () => {
               <>
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-400"
+                  className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-alt hover:text-brand-500"
                 >
                   <Icon>
                     <circle cx="12" cy="8" r="4" />
@@ -363,14 +361,11 @@ const Navbar = () => {
                   Login
                 </Link>
 
-                <span
-                  className="mx-1 h-6 w-px bg-slate-200 dark:bg-slate-700"
-                  aria-hidden="true"
-                />
+                <span className="mx-0.5 h-6 w-px bg-line" aria-hidden="true" />
 
                 <Link
                   to="/get-started"
-                  className="group inline-flex items-center gap-2 rounded-full bg-accent-500 px-5 py-2.5 text-sm font-bold text-ink-900 shadow-lg shadow-accent-500/40 transition-all hover:-translate-y-0.5 hover:bg-accent-400 hover:shadow-xl hover:shadow-accent-500/50"
+                  className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-500 to-brand-400 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-500/35 transition-all hover:-translate-y-0.5 hover:from-brand-600 hover:to-brand-500"
                 >
                   Get Started
                   <Icon className="h-4 w-4 transition-transform group-hover:translate-x-0.5">
@@ -385,7 +380,7 @@ const Navbar = () => {
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-ink-900 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700 xl:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface-alt text-ink transition-colors hover:border-brand-500 hover:text-brand-500 xl:hidden cursor-pointer"
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"
@@ -410,7 +405,7 @@ const Navbar = () => {
           }`}
         >
           <div className="overflow-hidden">
-            <div className="border-t border-slate-100 px-4 pb-4 pt-3 dark:border-slate-700">
+            <div className="border-t border-line px-4 pb-4 pt-3">
               {/* Mobile Navigation Links */}
               <div className="space-y-1">
                 {NAV_LINKS.map((link) => (
@@ -420,8 +415,8 @@ const Navbar = () => {
                     onClick={() => handleNav(link.href)}
                     className={`block rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
                       active === link.href
-                        ? "bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-400"
-                        : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                        ? "bg-brand-500/15 text-brand-500 dark:text-brand-300"
+                        : "text-ink hover:bg-surface-alt"
                     }`}
                   >
                     {link.label}
@@ -441,14 +436,14 @@ const Navbar = () => {
                     <Link
                       to={profileUrl}
                       onClick={() => setOpen(false)}
-                      className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/70"
+                      className="flex items-center gap-3 rounded-xl border border-line bg-surface-alt px-4 py-3 transition hover:border-brand-500"
                     >
                       <UserAvatar user={user} size="h-10 w-10 text-sm" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-ink-900 dark:text-white">
+                        <p className="truncate text-sm font-bold text-ink">
                           {user?.name || "My Account"}
                         </p>
-                        <p className="text-xs font-semibold capitalize text-brand-600 dark:text-brand-400">
+                        <p className="text-xs font-semibold capitalize text-brand-500 dark:text-brand-300">
                           {user?.role || "customer"} · View Profile
                         </p>
                       </div>
@@ -457,7 +452,7 @@ const Navbar = () => {
                     <Link
                       to={dashboardUrl}
                       onClick={() => setOpen(false)}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent-500 px-4 py-3 text-center text-base font-bold text-ink-900 shadow-lg shadow-accent-500/40 transition-all hover:bg-accent-400"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-brand-400 px-4 py-3 text-center text-base font-bold text-white shadow-lg shadow-brand-500/30 transition-all hover:from-brand-600 hover:to-brand-500"
                     >
                       <LayoutDashboard size={18} />
                       Dashboard
@@ -466,7 +461,7 @@ const Navbar = () => {
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/20 dark:text-rose-400 cursor-pointer"
                     >
                       <LogOut size={16} />
                       Sign Out
@@ -477,7 +472,7 @@ const Navbar = () => {
                     <Link
                       to="/login"
                       onClick={() => setOpen(false)}
-                      className="rounded-xl border border-slate-200 px-4 py-3 text-center text-base font-semibold text-slate-800 transition-colors hover:border-brand-600 hover:text-brand-700 dark:border-slate-700 dark:text-slate-200 dark:hover:border-brand-500 dark:hover:text-brand-400"
+                      className="rounded-xl border border-line bg-surface-alt px-4 py-3 text-center text-base font-semibold text-ink transition-colors hover:border-brand-500"
                     >
                       Login
                     </Link>
@@ -485,7 +480,7 @@ const Navbar = () => {
                     <Link
                       to="/get-started"
                       onClick={() => setOpen(false)}
-                      className="rounded-xl bg-accent-500 px-4 py-3 text-center text-base font-bold text-ink-900 shadow-lg shadow-accent-500/40 transition-all hover:bg-accent-400"
+                      className="rounded-xl bg-gradient-to-r from-brand-500 to-brand-400 px-4 py-3 text-center text-base font-bold text-white shadow-lg shadow-brand-500/30 transition-all hover:from-brand-600 hover:to-brand-500"
                     >
                       Get Started
                     </Link>

@@ -1,7 +1,7 @@
 import { useNavigate, Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import axios from "axios";
-import Cookies from "js-cookie"; // 1. Import Cookies
+import Cookies from "js-cookie";
 import { toast } from "react-toastify";
 
 import AuthLayout from "../../components/auth/AuthLayout.jsx";
@@ -13,6 +13,8 @@ import {
   SubmitButton,
   Icon,
 } from "../../components/auth/AuthParts.jsx";
+import { useDispatch } from "react-redux";
+import { setUser } from "../../redux/slices/userSlice.js";
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
@@ -31,22 +33,23 @@ const Login = () => {
       remember: true,
     },
   });
-
+  const dispatch = useDispatch();
   const onSubmit = async (data) => {
     try {
-      const API_URL =
-        import.meta.env.VITE_API_BASE_URL;
+      const API_URL = import.meta.env.VITE_API_BASE_URL;
 
       const response = await axios.post(`${API_URL}/auth/login`, {
         email: data.email.trim().toLowerCase(),
         password: data.password,
       });
-
+      console.log("response", response);
       const { token, user } = response.data;
 
       if (!token || !user) {
         throw new Error("Invalid login response from server.");
       }
+      console.log("user" , user)
+      console.log("token" , token)
 
       const cookieOptions = {
         secure: window.location.protocol === "https:",
@@ -55,10 +58,7 @@ const Login = () => {
       };
 
       Cookies.set("token", token, cookieOptions);
-
-      const storage = data.remember ? localStorage : sessionStorage;
-      storage.setItem("user", JSON.stringify(user));
-
+      dispatch(setUser(user));
       toast.success("Login successful!");
 
       switch (user.role) {
@@ -101,7 +101,7 @@ const Login = () => {
           New to QuikService?{" "}
           <Link
             to="/signup"
-            className="font-bold text-brand-700 hover:underline"
+            className="font-bold text-brand-500 transition-colors hover:text-brand-300 hover:underline"
           >
             Create an account
           </Link>
@@ -111,7 +111,11 @@ const Login = () => {
       <GoogleButton label="Continue with Google" />
       <OrDivider />
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="space-y-3.5"
+      >
         <Field
           label="Email"
           id="email"
@@ -146,17 +150,17 @@ const Login = () => {
           right={
             <Link
               to="/forgot-password"
-              className="text-xs font-semibold text-brand-700 hover:underline"
+              className="text-xs font-semibold text-brand-500 transition-colors hover:text-brand-300 hover:underline"
             >
               Forgot password?
             </Link>
           }
         />
 
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+        <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted transition-colors hover:text-ink">
           <input
             type="checkbox"
-            className="h-4 w-4 rounded border-slate-300 accent-brand-600"
+            className="h-4 w-4 rounded border-line bg-surface-alt accent-brand-500"
             {...register("remember")}
           />
           Keep me logged in
@@ -169,4 +173,5 @@ const Login = () => {
     </AuthLayout>
   );
 };
+
 export default Login;

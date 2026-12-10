@@ -112,26 +112,25 @@ export default function QuikitWidget() {
         <div
           role="dialog"
           aria-label="Quikit assistant"
-          className="fixed bottom-24 right-4 z-50 flex h-[28rem] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-3xl bg-white shadow-2xl shadow-ink-900/30 ring-1 ring-slate-200 transition-colors duration-300 dark:bg-slate-900 dark:ring-slate-700 sm:right-6"
+          className="fixed bottom-24 right-4 z-50 flex h-[28rem] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-2xl shadow-navy-950/20 transition-colors sm:right-6 dark:shadow-navy-950/70"
         >
           {/* Header */}
-          <div className="flex items-center justify-between bg-gradient-to-r from-brand-700 to-brand-600 px-5 py-4 text-white">
+          <div className="flex items-center justify-between border-b border-line bg-gradient-to-r from-brand-500 to-brand-700 px-5 py-4 text-white">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-white/20 text-lg">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-lg ring-1 ring-white/25 backdrop-blur-sm">
                 🤖
               </span>
 
               <div>
-                <p className="font-bold leading-tight">Quikit</p>
-                <p className="text-xs text-white/80">
-                  QuikService assistant
-                </p>
+                <p className="font-bold leading-tight text-white">Quikit</p>
+                <p className="text-xs text-white/80">QuikService assistant</p>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg p-1.5 transition-colors hover:bg-white/15"
+              className="rounded-xl p-1.5 text-white/85 transition-colors hover:bg-white/15 hover:text-white cursor-pointer"
               aria-label="Close chat"
             >
               <svg
@@ -149,14 +148,14 @@ export default function QuikitWidget() {
           </div>
 
           {/* Messages */}
-          <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4 transition-colors duration-300 dark:bg-slate-950">
+          <div className="flex-1 space-y-3 overflow-y-auto bg-page p-4">
             {msgs.map((m, i) => (
               <div
                 key={i}
                 className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                   m.from === "me"
-                    ? "ml-auto rounded-br-md bg-brand-600 text-white"
-                    : "rounded-bl-md bg-white text-ink-900 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"
+                    ? "ml-auto rounded-br-md bg-gradient-to-r from-brand-500 to-brand-400 font-medium text-white shadow-md shadow-brand-500/25"
+                    : "rounded-bl-md border border-line bg-surface text-ink shadow-sm"
                 }`}
               >
                 {m.text}
@@ -169,8 +168,9 @@ export default function QuikitWidget() {
                 {SUGGESTIONS.map((s) => (
                   <button
                     key={s}
+                    type="button"
                     onClick={() => ask(s)}
-                    className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 ring-1 ring-brand-600/30 transition-colors hover:bg-brand-50 dark:bg-slate-800 dark:text-brand-400 dark:ring-brand-500/30 dark:hover:bg-slate-700"
+                    className="rounded-full border border-brand-500/40 bg-surface px-3 py-1.5 text-xs font-semibold text-brand-500 transition-all hover:border-brand-500 hover:bg-brand-500 hover:text-white dark:text-brand-300 dark:hover:text-white cursor-pointer"
                   >
                     {s}
                   </button>
@@ -187,19 +187,20 @@ export default function QuikitWidget() {
               e.preventDefault();
               ask(input);
             }}
-            className="flex gap-2 border-t border-slate-200 bg-white p-3 transition-colors duration-300 dark:border-slate-700 dark:bg-slate-900"
+            className="flex gap-2 border-t border-line bg-surface p-3"
           >
             <input
+              type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Type your question..."
               aria-label="Message Quikit"
-              className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none transition-all placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-brand-500 dark:focus:ring-brand-500/10"
+              className="min-w-0 flex-1 rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm font-medium text-ink caret-brand-400 outline-none transition-all placeholder:text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
             />
 
             <button
               type="submit"
-              className="rounded-xl bg-accent-500 px-4 text-sm font-bold text-ink-900 transition-colors hover:bg-accent-400"
+              className="rounded-xl bg-gradient-to-r from-brand-500 to-brand-400 px-4 text-sm font-bold text-white shadow-md shadow-brand-500/30 transition-all hover:from-brand-600 hover:to-brand-500 cursor-pointer"
             >
               Send
             </button>
@@ -209,12 +210,11 @@ export default function QuikitWidget() {
 
       {/* Floating Chat Button */}
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
-        aria-label={
-          open ? "Close Quikit assistant" : "Open Quikit assistant"
-        }
+        aria-label={open ? "Close Quikit assistant" : "Open Quikit assistant"}
         aria-expanded={open}
-        className="fixed bottom-5 right-4 z-50 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-2xl text-white shadow-xl shadow-brand-600/40 transition-all duration-200 hover:scale-105 hover:shadow-brand-600/50 sm:right-6"
+        className="fixed bottom-5 right-4 z-50 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-2xl text-white shadow-xl shadow-brand-500/45 ring-2 ring-brand-300/30 transition-all duration-200 hover:scale-105 hover:shadow-brand-500/60 cursor-pointer sm:right-6"
       >
         {open ? "×" : "💬"}
       </button>

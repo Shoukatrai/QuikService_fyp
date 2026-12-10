@@ -210,23 +210,23 @@ const SellerDashboard = () => {
         {/* Welcome Section */}
         <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
-            <p className="flex items-center gap-2 text-sm font-semibold text-brand-600">
+            <p className="flex items-center gap-2 text-sm font-semibold text-brand-500 dark:text-brand-400">
               <Sparkles size={16} />
-              SELLER DASHBOARD
+              PROVIDER DASHBOARD
             </p>
 
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
               Welcome back, {firstName}!
             </h1>
 
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-muted">
               Manage your services, bookings and business performance.
             </p>
           </div>
 
           <Link
-            to="/seller/services"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-ink-900 shadow-lg shadow-accent-500/25 transition-all hover:-translate-y-0.5 hover:bg-accent-400"
+            to="/provider/services"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition-all hover:-translate-y-0.5 hover:bg-brand-600"
           >
             <Plus size={19} />
             Add New Service
@@ -234,12 +234,12 @@ const SellerDashboard = () => {
         </section>
 
         {/* Hero Banner */}
-        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 p-6 shadow-xl shadow-brand-600/15 sm:p-8">
-          <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full border-[30px] border-white/10" />
-          <div className="absolute -bottom-24 right-36 h-52 w-52 rounded-full bg-white/5" />
+        <section className="relative overflow-hidden rounded-2xl border border-brand-400/20 bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 p-6 shadow-xl shadow-brand-600/20 dark:shadow-brand-500/15 sm:p-8">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border-[30px] border-white/10" />
+          <div className="pointer-events-none absolute -bottom-24 right-36 h-52 w-52 rounded-full bg-white/5" />
 
           <div className="relative z-10 max-w-xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-xs">
               <CheckCircle2 size={14} />
               {isVerified
                 ? "Verified Service Provider"
@@ -252,14 +252,14 @@ const SellerDashboard = () => {
               With QuikService!
             </h2>
 
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-brand-50">
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-brand-100">
               Manage your customer requests, deliver quality services and build
               your reputation.
             </p>
 
             <Link
-              to="/seller/bookings"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-brand-700 shadow-lg transition hover:-translate-y-0.5 hover:bg-brand-50"
+              to="/provider/bookings"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-brand-700 shadow-lg shadow-navy-950/15 transition hover:-translate-y-0.5 hover:bg-brand-50"
             >
               View Booking Requests
               <ArrowRight size={17} />
@@ -270,10 +270,8 @@ const SellerDashboard = () => {
         {/* Statistics */}
         <section>
           <div className="mb-5">
-            <h2 className="text-lg font-bold text-ink-900">
-              Business Overview
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <h2 className="text-lg font-bold text-ink">Business Overview</h2>
+            <p className="mt-1 text-sm text-muted">
               Your business performance at a glance.
             </p>
           </div>
@@ -289,17 +287,17 @@ const SellerDashboard = () => {
         <section>
           <div className="mb-5 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-ink-900">
+              <h2 className="text-lg font-bold text-ink">
                 New Booking Requests ({pendingRequests.length})
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted">
                 Respond to your latest customer requests.
               </p>
             </div>
 
             <Link
-              to="/seller/bookings"
-              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-500"
+              to="/provider/bookings"
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-500 transition hover:text-brand-400"
             >
               View All
               <ArrowRight size={16} />
@@ -307,11 +305,11 @@ const SellerDashboard = () => {
           </div>
 
           {isLoading ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+            <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
               Loading booking requests...
             </div>
           ) : pendingRequests.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+            <div className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center text-sm text-muted">
               No pending booking requests right now.
             </div>
           ) : (
@@ -322,7 +320,7 @@ const SellerDashboard = () => {
                   booking={{ ...booking, id: booking.shortId }}
                   onAccept={() => handleStatusUpdate(booking, "accepted")}
                   onReject={() => handleStatusUpdate(booking, "rejected")}
-                  onView={() => navigate("/seller/bookings")}
+                  onView={() => navigate("/provider/bookings")}
                 />
               ))}
             </div>
@@ -333,17 +331,17 @@ const SellerDashboard = () => {
         <section>
           <div className="mb-5 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-ink-900">
+              <h2 className="text-lg font-bold text-ink">
                 Active Jobs ({activeJobs.length})
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted">
                 Keep track of your ongoing services.
               </p>
             </div>
 
             <Link
-              to="/seller/jobs"
-              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-500"
+              to="/provider/jobs"
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-500 transition hover:text-brand-400"
             >
               View All
               <ArrowRight size={16} />
@@ -351,11 +349,11 @@ const SellerDashboard = () => {
           </div>
 
           {isLoading ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+            <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
               Loading active jobs...
             </div>
           ) : activeJobs.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+            <div className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center text-sm text-muted">
               No active jobs in progress.
             </div>
           ) : (
@@ -370,73 +368,73 @@ const SellerDashboard = () => {
         {/* Quick Actions */}
         <section>
           <div className="mb-5">
-            <h2 className="text-lg font-bold text-ink-900">Quick Actions</h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <h2 className="text-lg font-bold text-ink">Quick Actions</h2>
+            <p className="mt-1 text-sm text-muted">
               Manage your business quickly.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <Link
-              to="/seller/services"
-              className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-1 hover:border-brand-200 hover:shadow-lg"
+              to="/provider/services"
+              className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm transition-all hover:-translate-y-1 hover:border-brand-500/50 hover:shadow-lg hover:shadow-navy-950/5 dark:hover:shadow-navy-950/40"
             >
-              <div className="grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-600 transition group-hover:bg-brand-600 group-hover:text-white">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-brand-600 transition group-hover:bg-brand-500 group-hover:text-white dark:text-brand-300 dark:group-hover:text-white">
                 <BriefcaseBusiness size={22} />
               </div>
 
               <div>
-                <h3 className="font-bold text-ink-900">Manage Services</h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <h3 className="font-bold text-ink">Manage Services</h3>
+                <p className="mt-1 text-xs text-muted">
                   Update your service listings.
                 </p>
               </div>
 
               <ArrowRight
                 size={17}
-                className="ml-auto text-slate-400 transition group-hover:translate-x-1 group-hover:text-brand-600"
+                className="ml-auto shrink-0 text-muted transition group-hover:translate-x-1 group-hover:text-brand-500"
               />
             </Link>
 
             <Link
-              to="/seller/earnings"
-              className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-1 hover:border-brand-200 hover:shadow-lg"
+              to="/provider/earnings"
+              className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm transition-all hover:-translate-y-1 hover:border-brand-500/50 hover:shadow-lg hover:shadow-navy-950/5 dark:hover:shadow-navy-950/40"
             >
-              <div className="grid h-12 w-12 place-items-center rounded-xl bg-emerald-50 text-emerald-600 transition group-hover:bg-emerald-600 group-hover:text-white">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 transition group-hover:bg-emerald-600 group-hover:text-white dark:text-emerald-400 dark:group-hover:text-white">
                 <Wallet size={22} />
               </div>
 
               <div>
-                <h3 className="font-bold text-ink-900">View Earnings</h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <h3 className="font-bold text-ink">View Earnings</h3>
+                <p className="mt-1 text-xs text-muted">
                   Track your business revenue.
                 </p>
               </div>
 
               <ArrowRight
                 size={17}
-                className="ml-auto text-slate-400 transition group-hover:translate-x-1 group-hover:text-brand-600"
+                className="ml-auto shrink-0 text-muted transition group-hover:translate-x-1 group-hover:text-brand-500"
               />
             </Link>
 
             <Link
-              to="/seller/availability"
-              className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-1 hover:border-brand-200 hover:shadow-lg sm:col-span-2 xl:col-span-1"
+              to="/provider/availability"
+              className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm transition-all hover:-translate-y-1 hover:border-brand-500/50 hover:shadow-lg hover:shadow-navy-950/5 dark:hover:shadow-navy-950/40 sm:col-span-2 xl:col-span-1"
             >
-              <div className="grid h-12 w-12 place-items-center rounded-xl bg-amber-50 text-accent-500 transition group-hover:bg-accent-500 group-hover:text-ink-900">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-600 transition group-hover:bg-amber-500 group-hover:text-white dark:text-amber-400 dark:group-hover:text-white">
                 <Clock3 size={22} />
               </div>
 
               <div>
-                <h3 className="font-bold text-ink-900">Availability</h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <h3 className="font-bold text-ink">Availability</h3>
+                <p className="mt-1 text-xs text-muted">
                   Manage your working hours.
                 </p>
               </div>
 
               <ArrowRight
                 size={17}
-                className="ml-auto text-slate-400 transition group-hover:translate-x-1 group-hover:text-brand-600"
+                className="ml-auto shrink-0 text-muted transition group-hover:translate-x-1 group-hover:text-brand-500"
               />
             </Link>
           </div>

@@ -159,16 +159,16 @@ const ProviderSettings = () => {
     <SellerLayout>
       <div className="space-y-6">
         {/* Header Card */}
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-6 shadow-sm transition-colors sm:flex-row sm:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500/15 px-3 py-1 text-xs font-bold text-brand-600 dark:text-brand-300">
               <Settings size={14} />
               Provider Settings
             </span>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink-900">
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
               Account Settings
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-muted">
               Apne working hours aur password manage karein.
             </p>
           </div>
@@ -176,13 +176,13 @@ const ProviderSettings = () => {
           {!isVerified ? (
             <Link
               to="/provider/verification"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-700 ring-1 ring-amber-200 transition hover:bg-amber-100"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-600 ring-1 ring-amber-500/30 transition hover:bg-amber-500/25 dark:text-amber-400"
             >
               <AlertTriangle size={14} />
               Unverified · Complete KYC
             </Link>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-400">
               <ShieldCheck size={14} />
               Verified Account
             </span>
@@ -192,22 +192,20 @@ const ProviderSettings = () => {
         {/* Working Hours Card */}
         <form
           onSubmit={handleSaveWorkingHours}
-          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:p-8"
+          className="space-y-5 rounded-2xl border border-line bg-surface p-6 shadow-sm transition-colors sm:p-8"
         >
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-            <Clock size={18} className="text-brand-600" />
+          <div className="flex items-center gap-2.5 border-b border-line pb-4">
+            <Clock size={18} className="text-brand-500" />
             <div>
-              <h2 className="text-base font-bold text-ink-900">
-                Working Hours
-              </h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-base font-bold text-ink">Working Hours</h2>
+              <p className="text-xs text-muted">
                 Apne available days aur timings set karein.
               </p>
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-slate-700">
+            <label className="mb-1.5 block text-xs font-bold text-ink">
               Working Hours
             </label>
             <input
@@ -216,15 +214,15 @@ const ProviderSettings = () => {
               onChange={(e) => setWorkingHoursNote(e.target.value)}
               placeholder="e.g. Mon–Sat, 9:00 AM – 7:00 PM"
               required
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+              className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
             />
           </div>
 
-          <div className="flex items-center justify-end border-t border-slate-100 pt-4">
+          <div className="flex items-center justify-end border-t border-line pt-4">
             <button
               type="submit"
               disabled={savingHours}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               <Save size={16} />
               {savingHours ? "Saving..." : "Save Working Hours"}
@@ -235,15 +233,13 @@ const ProviderSettings = () => {
         {/* Password Card */}
         <form
           onSubmit={handlePasswordChange}
-          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:p-8"
+          className="space-y-5 rounded-2xl border border-line bg-surface p-6 shadow-sm transition-colors sm:p-8"
         >
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-            <Lock size={18} className="text-brand-600" />
+          <div className="flex items-center gap-2.5 border-b border-line pb-4">
+            <Lock size={18} className="text-brand-500" />
             <div>
-              <h2 className="text-base font-bold text-ink-900">
-                Change Password
-              </h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-base font-bold text-ink">Change Password</h2>
+              <p className="text-xs text-muted">
                 Apne account ka current password verify kar ke naya password set
                 karein.
               </p>
@@ -252,7 +248,7 @@ const ProviderSettings = () => {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">
+              <label className="mb-1.5 block text-xs font-bold text-ink">
                 Current Password
               </label>
               <input
@@ -265,12 +261,12 @@ const ProviderSettings = () => {
                   }))
                 }
                 required
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">
+              <label className="mb-1.5 block text-xs font-bold text-ink">
                 New Password
               </label>
               <input
@@ -284,12 +280,12 @@ const ProviderSettings = () => {
                 }
                 required
                 minLength={8}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">
+              <label className="mb-1.5 block text-xs font-bold text-ink">
                 Confirm New Password
               </label>
               <input
@@ -303,18 +299,18 @@ const ProviderSettings = () => {
                 }
                 required
                 minLength={8}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <button
               type="button"
               onClick={() =>
                 handleSignOut(null, { redirectTo: "/login", callApi: true })
               }
-              className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-100"
+              className="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-500/20 dark:text-rose-400 cursor-pointer"
             >
               <LogOut size={15} />
               Sign Out
@@ -323,7 +319,7 @@ const ProviderSettings = () => {
             <button
               type="submit"
               disabled={savingPass}
-              className="inline-flex items-center gap-2 rounded-xl bg-ink-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-xs font-bold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               <KeyRound size={15} />
               {savingPass ? "Updating..." : "Update Password"}

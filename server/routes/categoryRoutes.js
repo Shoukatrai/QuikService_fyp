@@ -3,26 +3,18 @@ import {
   getCategories,
   createCategory,
   updateCategory,
+  getAllActiveCategories,
 } from "../controllers/categoryController.js";
 import { protect, authorizeRoles } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
 // Public route
-router.get("/get", protect, getCategories);
+router.get("/all", getAllActiveCategories); // landing page
 
 // Admin routes
-router.post(
-  "/create",
-  protect,
-  authorizeRoles("admin"),
-  createCategory,
-);
-router.patch(
-  "/categories/:id",
-  protect,
-  authorizeRoles("admin"),
-  updateCategory,
-);
+router.get("/get", protect, authorizeRoles("admin"), getCategories);
+router.post("/create", protect, authorizeRoles("admin"), createCategory);
+router.patch("/:id", protect, authorizeRoles("admin"), updateCategory);
 
 export default router;

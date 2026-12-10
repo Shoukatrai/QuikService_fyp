@@ -253,22 +253,22 @@ const ProviderBookings = () => {
             <div>
               <Link
                 to="/seller/dashboard"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-brand-700"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-brand-500"
               >
                 <ArrowLeft size={14} />
                 Back to Provider Dashboard
               </Link>
 
-              <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-brand-600">
+              <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-brand-500 dark:text-brand-400">
                 <CalendarCheck2 size={16} />
                 BOOKING MANAGEMENT
               </p>
 
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
                 Booking Requests
               </h1>
 
-              <p className="mt-1.5 text-sm text-slate-500">
+              <p className="mt-1.5 text-sm text-muted">
                 Review incoming customer requests, accept jobs, and update
                 service milestones.
               </p>
@@ -276,14 +276,14 @@ const ProviderBookings = () => {
 
             <Link
               to="/provider/services"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-ink-900 shadow-lg shadow-accent-500/25 transition-all hover:-translate-y-0.5 hover:bg-accent-400"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition-all hover:-translate-y-0.5 hover:bg-brand-600"
             >
               Manage My Services
             </Link>
           </section>
 
           {/* Filter Tabs & Search Bar */}
-          <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:p-5">
+          <section className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm transition-colors lg:flex-row lg:items-center lg:p-5">
             <div className="flex flex-wrap items-center gap-2">
               {[
                 { key: "pending", label: `Pending (${pendingCount})` },
@@ -298,10 +298,10 @@ const ProviderBookings = () => {
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveTab(tab.key)}
-                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                       active
-                        ? "bg-brand-600 text-white shadow-sm"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        ? "bg-brand-500 text-white shadow-sm shadow-brand-600/20"
+                        : "border border-line bg-surface-alt text-muted hover:border-brand-500/40 hover:text-ink"
                     }`}
                   >
                     {tab.label}
@@ -310,7 +310,7 @@ const ProviderBookings = () => {
               })}
 
               {isLoading && (
-                <span className="ml-2 text-xs font-medium text-slate-400">
+                <span className="ml-2 text-xs font-medium text-muted">
                   Loading from database...
                 </span>
               )}
@@ -319,14 +319,14 @@ const ProviderBookings = () => {
             <div className="relative w-full lg:w-72">
               <Search
                 size={16}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
               />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search customer, service, ID..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-line bg-surface-alt py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-muted transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15 focus:outline-none"
               />
             </div>
           </section>
@@ -334,18 +334,18 @@ const ProviderBookings = () => {
           {/* Bookings Grid */}
           <section>
             {isLoading && bookings.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+              <div className="rounded-2xl border border-line bg-surface p-10 text-center text-sm text-muted">
                 Loading booking requests...
               </div>
             ) : filteredBookings.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-                <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-600">
+              <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
+                <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-brand-500/15 text-brand-500 dark:text-brand-300">
                   <CalendarCheck2 size={22} />
                 </div>
-                <h2 className="mt-3 text-base font-bold text-ink-900">
+                <h2 className="mt-3 text-base font-bold text-ink">
                   No booking requests found
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-muted">
                   {searchQuery
                     ? "Try a different search keyword or clear the filter."
                     : `No bookings currently in "${activeTab}" status.`}
@@ -360,23 +360,23 @@ const ProviderBookings = () => {
                   return (
                     <div
                       key={booking.id}
-                      className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-200 hover:shadow-md"
+                      className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 shadow-sm transition-all hover:border-brand-500/50 hover:shadow-md hover:shadow-navy-950/5 dark:hover:shadow-navy-950/40"
                     >
                       <div>
                         {/* Top Row */}
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-brand-700">
-                              <span className="rounded-md bg-brand-50 px-2 py-0.5 font-bold">
+                            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-brand-600 dark:text-brand-300">
+                              <span className="rounded-md bg-brand-500/15 px-2 py-0.5 font-bold">
                                 {booking.bookingCode}
                               </span>
-                              <span className="inline-flex items-center gap-1">
-                                <Layers size={13} />
+                              <span className="inline-flex items-center gap-1 text-muted">
+                                <Layers size={13} className="text-brand-500" />
                                 {booking.category}
                               </span>
                             </div>
 
-                            <h3 className="mt-1.5 text-lg font-bold text-ink-900">
+                            <h3 className="mt-1.5 text-lg font-bold text-ink">
                               {booking.serviceTitle}
                             </h3>
                           </div>
@@ -385,66 +385,76 @@ const ProviderBookings = () => {
                         </div>
 
                         {/* Customer & Schedule Details */}
-                        <div className="mt-4 grid grid-cols-1 gap-2.5 rounded-xl bg-slate-50 p-3.5 text-xs sm:grid-cols-2">
-                          <div className="flex items-center gap-2 text-slate-700">
+                        <div className="mt-4 grid grid-cols-1 gap-2.5 rounded-xl border border-line/60 bg-surface-alt p-3.5 text-xs sm:grid-cols-2">
+                          <div className="flex items-center gap-2 text-ink">
                             <User
                               size={14}
-                              className="shrink-0 text-brand-600"
+                              className="shrink-0 text-brand-500"
                             />
-                            <span className="font-semibold">Customer:</span>
-                            <span className="truncate">
+                            <span className="font-semibold text-muted">
+                              Customer:
+                            </span>
+                            <span className="truncate font-medium">
                               {booking.customerName}
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-2 text-slate-700">
+                          <div className="flex items-center gap-2 text-ink">
                             <Phone
                               size={14}
-                              className="shrink-0 text-brand-600"
+                              className="shrink-0 text-brand-500"
                             />
-                            <span className="font-semibold">Phone:</span>
-                            <span className="truncate">
+                            <span className="font-semibold text-muted">
+                              Phone:
+                            </span>
+                            <span className="truncate font-medium">
                               {booking.customerPhone}
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-2 text-slate-700">
+                          <div className="flex items-center gap-2 text-ink">
                             <Clock
                               size={14}
-                              className="shrink-0 text-brand-600"
+                              className="shrink-0 text-brand-500"
                             />
-                            <span className="font-semibold">Slot:</span>
-                            <span className="truncate">
+                            <span className="font-semibold text-muted">
+                              Slot:
+                            </span>
+                            <span className="truncate font-medium">
                               {booking.scheduledDate} · {booking.scheduledTime}
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-2 text-slate-700">
+                          <div className="flex items-center gap-2 text-ink">
                             <DollarSign
                               size={14}
-                              className="shrink-0 text-brand-600"
+                              className="shrink-0 text-brand-500"
                             />
-                            <span className="font-semibold">Amount:</span>
-                            <span className="font-bold text-ink-900">
+                            <span className="font-semibold text-muted">
+                              Amount:
+                            </span>
+                            <span className="font-bold text-ink">
                               PKR {booking.price.toLocaleString()}
                             </span>
                           </div>
 
-                          <div className="flex items-start gap-2 text-slate-700 sm:col-span-2">
+                          <div className="flex items-start gap-2 text-ink sm:col-span-2">
                             <MapPin
                               size={14}
-                              className="mt-0.5 shrink-0 text-brand-600"
+                              className="mt-0.5 shrink-0 text-brand-500"
                             />
-                            <span className="font-semibold">Address:</span>
-                            <span className="line-clamp-1">
+                            <span className="font-semibold text-muted">
+                              Address:
+                            </span>
+                            <span className="line-clamp-1 font-medium">
                               {booking.address}
                             </span>
                           </div>
                         </div>
 
                         {booking.notes && (
-                          <div className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2 text-xs text-slate-600">
-                            <span className="font-semibold text-slate-700">
+                          <div className="mt-3 rounded-xl border border-line bg-surface-alt px-3.5 py-2 text-xs text-muted">
+                            <span className="font-semibold text-ink">
                               Instructions:{" "}
                             </span>
                             {booking.notes}
@@ -453,12 +463,12 @@ const ProviderBookings = () => {
                       </div>
 
                       {/* Footer Actions */}
-                      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                         <div className="flex items-center gap-3">
                           <button
                             type="button"
                             onClick={() => setSelectedBooking(booking)}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 transition hover:text-brand-700"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-muted transition hover:text-brand-500 cursor-pointer"
                           >
                             <FileText size={14} />
                             Details
@@ -469,7 +479,7 @@ const ProviderBookings = () => {
                           ) && (
                             <Link
                               to={`/seller/chat/${booking.id}`}
-                              className="inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline"
+                              className="inline-flex items-center gap-1 text-xs font-bold text-brand-500 transition hover:text-brand-400 hover:underline"
                             >
                               <MessageSquare size={14} />
                               Chat
@@ -486,7 +496,7 @@ const ProviderBookings = () => {
                                 onClick={() =>
                                   handleStatusUpdate(booking, "accepted")
                                 }
-                                className="rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand-700 disabled:opacity-50"
+                                className="rounded-xl bg-brand-500 px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                               >
                                 {isBusy ? "Saving..." : "Accept"}
                               </button>
@@ -497,7 +507,7 @@ const ProviderBookings = () => {
                                 onClick={() =>
                                   handleStatusUpdate(booking, "rejected")
                                 }
-                                className="rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                                className="rounded-xl border border-line bg-surface-alt px-3.5 py-2 text-xs font-bold text-ink transition hover:border-rose-500/40 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                               >
                                 {isBusy ? "Saving..." : "Decline"}
                               </button>
@@ -514,7 +524,7 @@ const ProviderBookings = () => {
                                   milestoneStep.status,
                                 )
                               }
-                              className="rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand-700 disabled:opacity-50"
+                              className="rounded-xl bg-brand-500 px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                             >
                               {isBusy ? "Updating..." : milestoneStep.label}
                             </button>
@@ -532,21 +542,21 @@ const ProviderBookings = () => {
         {/* Booking Details Modal */}
         {selectedBooking && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/50 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/65 p-4 backdrop-blur-xs"
             role="dialog"
             aria-modal="true"
             aria-labelledby="booking-detail-title"
           >
-            <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-              <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+            <div className="w-full max-w-lg rounded-2xl border border-line bg-surface p-6 shadow-2xl shadow-navy-950/20 dark:shadow-navy-950/70">
+              <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-600">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-500 dark:text-brand-400">
                     <CalendarCheck2 size={14} />
                     {selectedBooking.bookingCode}
                   </span>
                   <h2
                     id="booking-detail-title"
-                    className="mt-1 text-xl font-extrabold text-ink-900"
+                    className="mt-1 text-xl font-extrabold text-ink"
                   >
                     {selectedBooking.serviceTitle}
                   </h2>
@@ -555,60 +565,61 @@ const ProviderBookings = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedBooking(null)}
-                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                  className="rounded-lg p-1.5 text-muted transition hover:bg-surface-alt hover:text-ink cursor-pointer"
                   aria-label="Close booking details"
                 >
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="mt-5 space-y-3 text-xs text-slate-700">
+              <div className="mt-5 space-y-3 text-xs text-ink">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-500">Status</span>
+                  <span className="font-semibold text-muted">Status</span>
                   <StatusBadge status={selectedBooking.status} />
                 </div>
 
-                <div className="space-y-2 rounded-xl bg-slate-50 p-4">
+                <div className="space-y-2 rounded-xl border border-line/60 bg-surface-alt p-4">
                   <p>
-                    <span className="font-semibold">Customer:</span>{" "}
+                    <span className="font-semibold text-muted">Customer:</span>{" "}
                     {selectedBooking.customerName}
                   </p>
                   <p>
-                    <span className="font-semibold">Phone:</span>{" "}
+                    <span className="font-semibold text-muted">Phone:</span>{" "}
                     {selectedBooking.customerPhone}
                   </p>
                   <p>
-                    <span className="font-semibold">Category:</span>{" "}
+                    <span className="font-semibold text-muted">Category:</span>{" "}
                     {selectedBooking.category}
                   </p>
                   <p>
-                    <span className="font-semibold">Scheduled:</span>{" "}
+                    <span className="font-semibold text-muted">Scheduled:</span>{" "}
                     {selectedBooking.scheduledDate} ·{" "}
                     {selectedBooking.scheduledTime}
                   </p>
                   <p>
-                    <span className="font-semibold">Total Fee:</span> PKR{" "}
-                    {selectedBooking.price.toLocaleString()}
+                    <span className="font-semibold text-muted">Total Fee:</span>{" "}
+                    PKR {selectedBooking.price.toLocaleString()}
                   </p>
                   <p>
-                    <span className="font-semibold">Address:</span>{" "}
+                    <span className="font-semibold text-muted">Address:</span>{" "}
                     {selectedBooking.address}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                  <p className="font-bold text-ink-900">Customer Notes</p>
-                  <p className="mt-1 text-slate-600">
-                    {selectedBooking.notes || "No additional instructions."}
+                <div className="rounded-xl border border-line bg-surface-alt p-3.5">
+                  <p className="font-bold text-ink">Customer Notes</p>
+                  <p className="mt-1 whitespace-pre-line text-muted">
+                    {selectedBooking.notes?.trim() ||
+                      "No additional instructions."}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-5 flex justify-end border-t border-slate-100 pt-4">
+              <div className="mt-5 flex justify-end border-t border-line pt-4">
                 <button
                   type="button"
                   onClick={() => setSelectedBooking(null)}
-                  className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-700"
+                  className="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 cursor-pointer"
                 >
                   Close
                 </button>

@@ -4,16 +4,15 @@ const categorySchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, "Subcategory name is required"],
+      required: [true, "Category name is required"],
       trim: true,
-      minlength: [2, "Subcategory name must be at least 2 characters"],
-      maxlength: [80, "Subcategory name cannot exceed 80 characters"],
+      minlength: [2, "Category name must be at least 2 characters"],
+      maxlength: [80, "Category name cannot exceed 80 characters"],
     },
-    parentCategory: {
+    icon: {
       type: String,
-      required: [true, "Main category is required"],
       trim: true,
-      index: true,
+      default: "",
     },
     description: {
       type: String,
@@ -29,11 +28,6 @@ const categorySchema = new mongoose.Schema(
   {
     timestamps: true,
   },
-);
-
-categorySchema.index(
-  { parentCategory: 1, name: 1 },
-  { unique: true, collation: { locale: "en", strength: 2 } },
 );
 
 const Category = mongoose.model("Category", categorySchema);

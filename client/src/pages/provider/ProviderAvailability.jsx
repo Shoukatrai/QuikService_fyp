@@ -271,22 +271,22 @@ const ProviderAvailability = () => {
             <div>
               <Link
                 to="/seller/dashboard"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-brand-700"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-brand-500"
               >
                 <ArrowLeft size={14} />
                 Back to Provider Dashboard
               </Link>
 
-              <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-brand-600">
+              <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-brand-500 dark:text-brand-400">
                 <CalendarClock size={16} />
                 SCHEDULE &amp; WORKING HOURS
               </p>
 
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
+              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
                 My Availability
               </h1>
 
-              <p className="mt-1.5 text-sm text-slate-500">
+              <p className="mt-1.5 text-sm text-muted">
                 Set your weekly working hours, booking status, and off-days for
                 customers.
               </p>
@@ -296,7 +296,7 @@ const ProviderAvailability = () => {
               type="button"
               onClick={handleSaveAvailability}
               disabled={isSaving}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-ink-900 shadow-lg shadow-accent-500/25 transition-all hover:-translate-y-0.5 hover:bg-accent-400 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition-all hover:-translate-y-0.5 hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
             >
               <Save size={18} />
               {isSaving ? "Saving..." : "Save Changes"}
@@ -304,13 +304,13 @@ const ProviderAvailability = () => {
           </section>
 
           {/* Status & Buffer Summary */}
-          <section className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:grid-cols-3">
-            <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-4">
+          <section className="grid grid-cols-1 gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm transition-colors lg:grid-cols-3">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-line/60 bg-surface-alt p-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted">
                   Booking Status
                 </p>
-                <p className="mt-1 text-sm font-bold text-ink-900">
+                <p className="mt-1 text-sm font-bold text-ink">
                   {isAcceptingBookings
                     ? "Accepting New Bookings"
                     : "Paused for New Bookings"}
@@ -320,10 +320,10 @@ const ProviderAvailability = () => {
               <button
                 type="button"
                 onClick={() => setIsAcceptingBookings((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                   isAcceptingBookings
-                    ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                    : "bg-slate-200 text-slate-700 hover:bg-slate-300"
+                    ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700"
+                    : "border border-line bg-surface text-muted hover:text-ink"
                 }`}
               >
                 <Power size={14} />
@@ -331,29 +331,29 @@ const ProviderAvailability = () => {
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-4">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-line/60 bg-surface-alt p-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted">
                   Active Days
                 </p>
-                <p className="mt-1 text-sm font-bold text-ink-900">
+                <p className="mt-1 text-sm font-bold text-ink">
                   {activeDaysCount} of 7 days enabled
                 </p>
               </div>
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-600">
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand-500/15 text-brand-600 dark:text-brand-300">
                 <CheckCircle2 size={18} />
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-4">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-line/60 bg-surface-alt p-4">
               <div>
                 <label
                   htmlFor="buffer-minutes"
-                  className="block text-xs font-bold uppercase tracking-wider text-slate-500"
+                  className="block text-xs font-bold uppercase tracking-wider text-muted"
                 >
                   Travel / Prep Buffer
                 </label>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-muted">
                   Gap between bookings
                 </p>
               </div>
@@ -362,13 +362,23 @@ const ProviderAvailability = () => {
                 id="buffer-minutes"
                 value={bufferMinutes}
                 onChange={(e) => setBufferMinutes(Number(e.target.value))}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-ink-900 focus:border-brand-500 focus:outline-none"
+                className="rounded-xl border border-line bg-surface px-3 py-2 text-xs font-bold text-ink outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 cursor-pointer"
               >
-                <option value={0}>No buffer</option>
-                <option value={15}>15 mins</option>
-                <option value={30}>30 mins</option>
-                <option value={45}>45 mins</option>
-                <option value={60}>1 hour</option>
+                <option value={0} className="bg-surface text-ink">
+                  No buffer
+                </option>
+                <option value={15} className="bg-surface text-ink">
+                  15 mins
+                </option>
+                <option value={30} className="bg-surface text-ink">
+                  30 mins
+                </option>
+                <option value={45} className="bg-surface text-ink">
+                  45 mins
+                </option>
+                <option value={60} className="bg-surface text-ink">
+                  1 hour
+                </option>
               </select>
             </div>
           </section>
@@ -376,13 +386,13 @@ const ProviderAvailability = () => {
           {/* Weekly Schedule & Blocked Dates */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
             {/* Weekly Schedule (2 cols) */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-2">
-              <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
+            <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-colors xl:col-span-2">
+              <div className="flex flex-col justify-between gap-3 border-b border-line pb-4 sm:flex-row sm:items-center">
                 <div>
-                  <h2 className="text-lg font-bold text-ink-900">
+                  <h2 className="text-lg font-bold text-ink">
                     Weekly Working Hours
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted">
                     Toggle days on/off and set start and end times.
                   </p>
                 </div>
@@ -391,14 +401,14 @@ const ProviderAvailability = () => {
                   <button
                     type="button"
                     onClick={() => applyPresetToEnabledDays("09:00", "17:00")}
-                    className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
+                    className="rounded-lg border border-line bg-surface-alt px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-brand-500 hover:text-brand-500 cursor-pointer"
                   >
                     9 AM – 5 PM
                   </button>
                   <button
                     type="button"
                     onClick={() => applyPresetToEnabledDays("10:00", "20:00")}
-                    className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
+                    className="rounded-lg border border-line bg-surface-alt px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-brand-500 hover:text-brand-500 cursor-pointer"
                   >
                     10 AM – 8 PM
                   </button>
@@ -406,11 +416,11 @@ const ProviderAvailability = () => {
               </div>
 
               {isLoading ? (
-                <div className="py-10 text-center text-sm text-slate-500">
+                <div className="py-10 text-center text-sm text-muted">
                   Loading availability schedule...
                 </div>
               ) : (
-                <div className="mt-4 divide-y divide-slate-100">
+                <div className="mt-4 divide-y divide-line">
                   {DAYS_OF_WEEK.map((day) => {
                     const slot = schedule[day.key] || {
                       enabled: false,
@@ -428,11 +438,11 @@ const ProviderAvailability = () => {
                             type="checkbox"
                             checked={Boolean(slot.enabled)}
                             onChange={() => handleDayToggle(day.key)}
-                            className="h-4 w-4 rounded border-slate-300 accent-brand-600"
+                            className="h-4 w-4 rounded border-line accent-brand-500 cursor-pointer"
                           />
                           <span
                             className={`w-28 text-sm font-bold ${
-                              slot.enabled ? "text-ink-900" : "text-slate-400"
+                              slot.enabled ? "text-ink" : "text-muted"
                             }`}
                           >
                             {day.label}
@@ -441,7 +451,7 @@ const ProviderAvailability = () => {
 
                         {slot.enabled ? (
                           <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <Clock size={14} className="text-brand-600" />
+                            <Clock size={14} className="text-brand-500" />
                             <input
                               type="time"
                               value={slot.startTime}
@@ -453,11 +463,9 @@ const ProviderAvailability = () => {
                                 )
                               }
                               aria-label={`${day.label} start time`}
-                              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-semibold text-ink-900 focus:border-brand-500 focus:bg-white focus:outline-none"
+                              className="rounded-lg border border-line bg-surface-alt px-2.5 py-1.5 font-semibold text-ink transition focus:border-brand-500 focus:bg-surface focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:[color-scheme:dark]"
                             />
-                            <span className="font-semibold text-slate-400">
-                              to
-                            </span>
+                            <span className="font-semibold text-muted">to</span>
                             <input
                               type="time"
                               value={slot.endTime}
@@ -469,11 +477,11 @@ const ProviderAvailability = () => {
                                 )
                               }
                               aria-label={`${day.label} end time`}
-                              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-semibold text-ink-900 focus:border-brand-500 focus:bg-white focus:outline-none"
+                              className="rounded-lg border border-line bg-surface-alt px-2.5 py-1.5 font-semibold text-ink transition focus:border-brand-500 focus:bg-surface focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:[color-scheme:dark]"
                             />
                           </div>
                         ) : (
-                          <span className="text-xs font-semibold text-slate-400">
+                          <span className="text-xs font-semibold text-muted">
                             Unavailable
                           </span>
                         )}
@@ -485,20 +493,20 @@ const ProviderAvailability = () => {
             </section>
 
             {/* Blocked / Off Dates (1 col) */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="border-b border-slate-100 pb-4">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-ink-900">
-                  <CalendarOff size={18} className="text-brand-600" />
+            <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-colors">
+              <div className="border-b border-line pb-4">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+                  <CalendarOff size={18} className="text-brand-500" />
                   Blocked / Off Dates
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-muted">
                   Mark specific dates when you cannot take jobs.
                 </p>
               </div>
 
               <form onSubmit={handleAddBlockedDate} className="mt-4 space-y-3">
                 {offDateError && (
-                  <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                  <p className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
                     {offDateError}
                   </p>
                 )}
@@ -506,7 +514,7 @@ const ProviderAvailability = () => {
                 <div>
                   <label
                     htmlFor="off-date-input"
-                    className="block text-xs font-bold uppercase tracking-wide text-slate-700"
+                    className="block text-xs font-bold uppercase tracking-wide text-ink"
                   >
                     Date *
                   </label>
@@ -515,14 +523,14 @@ const ProviderAvailability = () => {
                     type="date"
                     value={newOffDate}
                     onChange={(e) => setNewOffDate(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-ink-900 focus:border-brand-500 focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-line bg-surface-alt px-3 py-2 text-sm text-ink transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15 focus:outline-none dark:[color-scheme:dark]"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="off-reason-input"
-                    className="block text-xs font-bold uppercase tracking-wide text-slate-700"
+                    className="block text-xs font-bold uppercase tracking-wide text-ink"
                   >
                     Reason (Optional)
                   </label>
@@ -532,13 +540,13 @@ const ProviderAvailability = () => {
                     value={newOffReason}
                     onChange={(e) => setNewOffReason(e.target.value)}
                     placeholder="e.g. Personal leave, Maintenance"
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-line bg-surface-alt px-3 py-2 text-sm text-ink placeholder:text-muted transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15 focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-brand-700"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 cursor-pointer"
                 >
                   <Plus size={15} />
                   Add Off Date
@@ -547,25 +555,25 @@ const ProviderAvailability = () => {
 
               <div className="mt-5 space-y-2.5">
                 {blockedDates.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
+                  <p className="rounded-xl border border-dashed border-line bg-surface-alt/50 p-4 text-center text-xs text-muted">
                     No blocked dates added.
                   </p>
                 ) : (
                   blockedDates.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-line/60 bg-surface-alt px-3.5 py-2.5 text-xs"
                     >
                       <div>
-                        <p className="font-bold text-ink-900">{item.date}</p>
-                        <p className="text-slate-500">{item.reason}</p>
+                        <p className="font-bold text-ink">{item.date}</p>
+                        <p className="text-muted">{item.reason}</p>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => handleRemoveBlockedDate(item.id)}
                         aria-label={`Remove ${item.date}`}
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                        className="rounded-lg p-1.5 text-muted transition hover:bg-rose-500/15 hover:text-rose-500 cursor-pointer"
                       >
                         <Trash2 size={15} />
                       </button>

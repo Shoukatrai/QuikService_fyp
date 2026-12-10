@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import Cookies from "js-cookie";
@@ -15,6 +15,7 @@ import {
   Mail,
   MessageSquare,
   X,
+  RefreshCw,
 } from "lucide-react";
 import AdminLayout from "../../components/admin/AdminLayout";
 
@@ -26,12 +27,21 @@ function getToken() {
   return Cookies.get("token") || localStorage.getItem("token") || "";
 }
 
+function getTicketUser(ticket) {
+  if (ticket?.user && typeof ticket.user === "object") return ticket.user;
+  if (ticket?.userId && typeof ticket.userId === "object") return ticket.userId;
+  return {
+    name: ticket?.userName || ticket?.name || "Unknown User",
+    email: ticket?.userEmail || ticket?.email || "",
+  };
+}
+
 function TicketStatusBadge({ status }) {
   const s = String(status || "open").toLowerCase();
 
   if (s === "resolved" || s === "closed") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30">
         <CheckCircle2 size={13} />
         {s === "closed" ? "Closed" : "Resolved"}
       </span>
@@ -40,7 +50,7 @@ function TicketStatusBadge({ status }) {
 
   if (s === "in_review") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/30">
         <Clock size={13} />
         In Review
       </span>
@@ -48,7 +58,7 @@ function TicketStatusBadge({ status }) {
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
       <AlertCircle size={13} />
       Open
     </span>
@@ -75,10 +85,8 @@ const AdminSupport = () => {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         withCredentials: true,
       });
-      const list = data?.tickets || data || [];
-      if (Array.isArray(list)) {
-        setTickets(list);
-      }
+      const list = data?.tickets || data?.data || data || [];
+      setTickets(Array.isArray(list) ? list : []);
     } catch (err) {
       console.error("Error fetching support tickets:", err);
       toast.error(
@@ -94,18 +102,26 @@ const AdminSupport = () => {
     fetchTickets();
   }, [fetchTickets]);
 
-  const openTicketModal = (ticket) => {
-    setSelectedTicket(ticket);
-    setReplyText(ticket.adminReply || "");
-    setNextStatus(
-      ticket.status === "open" ? "resolved" : ticket.status || "resolved",
-    );
-  };
-
-  const closeTicketModal = () => {
+  const closeTicketModal = useCallback(() => {
     if (savingReply) return;
     setSelectedTicket(null);
     setReplyText("");
+  }, [savingReply]);
+
+  useEffect(() => {
+    if (!selectedTicket) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") closeTicketModal();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedTicket, closeTicketModal]);
+
+  const openTicketModal = (ticket) => {
+    setSelectedTicket(ticket);
+    setReplyText(ticket.adminReply || "");
+    const currentStatus = String(ticket.status || "open").toLowerCase();
+    setNextStatus(currentStatus === "open" ? "resolved" : currentStatus);
   };
 
   const handleSaveTicketUpdate = async (e) => {
@@ -151,37 +167,62 @@ const AdminSupport = () => {
     }
   };
 
-  const filteredTickets = tickets.filter((t) => {
-    const matchesStatus =
-      statusFilter === "all" || String(t.status).toLowerCase() === statusFilter;
-    if (!matchesStatus) return false;
+  const { openCount, inReviewCount, resolvedCount } = useMemo(() => {
+    let open = 0;
+    let inReview = 0;
+    let resolved = 0;
 
+    tickets.forEach((t) => {
+      const s = String(t.status || "open").toLowerCase();
+      if (s === "open") open += 1;
+      else if (s === "in_review") inReview += 1;
+      else if (s === "resolved" || s === "closed") resolved += 1;
+    });
+
+    return {
+      openCount: open,
+      inReviewCount: inReview,
+      resolvedCount: resolved,
+    };
+  }, [tickets]);
+
+  const filteredTickets = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
 
-    const userName = t.user?.name || "";
-    const userEmail = t.user?.email || "";
+    return tickets.filter((t) => {
+      const s = String(t.status || "open").toLowerCase();
+      const matchesStatus =
+        statusFilter === "all" ||
+        (statusFilter === "resolved"
+          ? s === "resolved" || s === "closed"
+          : s === statusFilter);
 
-    return (
-      String(t.subject || "")
-        .toLowerCase()
-        .includes(q) ||
-      String(t.message || "")
-        .toLowerCase()
-        .includes(q) ||
-      String(t.category || "")
-        .toLowerCase()
-        .includes(q) ||
-      userName.toLowerCase().includes(q) ||
-      userEmail.toLowerCase().includes(q)
-    );
-  });
+      if (!matchesStatus) return false;
+      if (!q) return true;
 
-  const openCount = tickets.filter((t) => t.status === "open").length;
-  const inReviewCount = tickets.filter((t) => t.status === "in_review").length;
-  const resolvedCount = tickets.filter(
-    (t) => t.status === "resolved" || t.status === "closed",
-  ).length;
+      const u = getTicketUser(t);
+
+      return (
+        String(t.subject || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(t.message || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(t.category || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(u.name || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(u.email || "")
+          .toLowerCase()
+          .includes(q)
+      );
+    });
+  }, [tickets, statusFilter, searchQuery]);
+
+  const modalUser = selectedTicket ? getTicketUser(selectedTicket) : null;
 
   return (
     <AdminLayout>
@@ -191,22 +232,22 @@ const AdminSupport = () => {
           <div>
             <Link
               to="/admin/dashboard"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-brand-700"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-brand-500"
             >
               <ArrowLeft size={14} />
               Back to Admin Overview
             </Link>
 
-            <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-brand-600">
+            <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-brand-500 dark:text-brand-400">
               <HelpCircle size={16} />
               SUPPORT DESK &amp; TICKETS
             </p>
 
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
               Help &amp; Support Tickets
             </h1>
 
-            <p className="mt-1.5 text-sm text-slate-500">
+            <p className="mt-1.5 text-sm text-muted">
               Providers aur customers ki queries dekhein, reply karein, aur
               ticket status resolve karein.
             </p>
@@ -214,15 +255,17 @@ const AdminSupport = () => {
 
           <button
             type="button"
+            disabled={isLoading}
             onClick={fetchTickets}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-xs font-bold text-ink shadow-2xs transition hover:border-brand-500 hover:bg-surface-alt hover:text-brand-500 disabled:opacity-60"
           >
+            <RefreshCw size={14} className={isLoading ? "animate-spin" : ""} />
             Refresh Tickets
           </button>
         </section>
 
         {/* Filter Tabs & Search */}
-        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:p-5">
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm transition-colors lg:flex-row lg:items-center lg:p-5">
           <div className="flex flex-wrap items-center gap-2">
             {[
               { key: "all", label: `All (${tickets.length})` },
@@ -236,10 +279,10 @@ const AdminSupport = () => {
                   key={tab.key}
                   type="button"
                   onClick={() => setStatusFilter(tab.key)}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  className={`cursor-pointer rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                     active
-                      ? "bg-brand-600 text-white shadow-sm"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      ? "bg-brand-500 text-white shadow-sm shadow-brand-600/20"
+                      : "border border-line bg-surface-alt text-muted hover:border-brand-500/40 hover:text-ink"
                   }`}
                 >
                   {tab.label}
@@ -251,33 +294,43 @@ const AdminSupport = () => {
           <div className="relative w-full lg:w-72">
             <Search
               size={16}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search subject, user, category..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface-alt py-2.5 pl-10 pr-8 text-sm text-ink placeholder:text-muted transition focus:border-brand-500 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-brand-500/15"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
         </section>
 
         {/* Tickets List */}
         <section>
           {isLoading ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+            <div className="rounded-2xl border border-line bg-surface p-10 text-center text-sm text-muted">
               Loading support tickets...
             </div>
           ) : filteredTickets.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-              <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-600">
+            <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-brand-500/15 text-brand-500 dark:text-brand-300">
                 <MessageSquare size={22} />
               </div>
-              <h2 className="mt-3 text-base font-bold text-ink-900">
+              <h2 className="mt-3 text-base font-bold text-ink">
                 No support tickets found
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted">
                 Abhi is filter mein koi support ticket maujood nahi hai.
               </p>
             </div>
@@ -285,6 +338,10 @@ const AdminSupport = () => {
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               {filteredTickets.map((ticket) => {
                 const id = ticket._id || ticket.id;
+                const ticketUser = getTicketUser(ticket);
+                const roleLabel = String(
+                  ticket.role || ticketUser.role || "provider",
+                ).toUpperCase();
                 const createdLabel = ticket.createdAt
                   ? new Date(ticket.createdAt).toLocaleDateString("en-US", {
                       month: "short",
@@ -296,16 +353,15 @@ const AdminSupport = () => {
                 return (
                   <div
                     key={id}
-                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-200 hover:shadow-md"
+                    className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 shadow-sm transition-all hover:border-brand-500/50 hover:shadow-md hover:shadow-navy-950/5 dark:hover:shadow-navy-950/40"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600">
-                            {ticket.category || "General"} ·{" "}
-                            {String(ticket.role || "provider").toUpperCase()}
+                          <span className="inline-block rounded-lg border border-line bg-surface-alt px-2.5 py-0.5 text-[11px] font-bold text-muted">
+                            {ticket.category || "General"} · {roleLabel}
                           </span>
-                          <h3 className="mt-2 text-base font-bold text-ink-900">
+                          <h3 className="mt-2 text-base font-bold text-ink">
                             {ticket.subject}
                           </h3>
                         </div>
@@ -313,36 +369,41 @@ const AdminSupport = () => {
                         <TicketStatusBadge status={ticket.status} />
                       </div>
 
-                      <p className="mt-3 rounded-xl bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700">
+                      {/* Ticket Message Box */}
+                      <p className="mt-3 rounded-xl border border-line/60 bg-surface-alt p-3.5 text-xs leading-relaxed text-ink/90">
                         {ticket.message}
                       </p>
 
+                      {/* Admin Reply Box */}
                       {ticket.adminReply && (
-                        <div className="mt-3 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-2.5 text-xs text-emerald-900">
+                        <div className="mt-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-300">
                           <span className="font-bold">Admin Reply: </span>
                           {ticket.adminReply}
                         </div>
                       )}
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                      <div className="space-y-0.5 text-xs text-slate-500">
-                        <p className="flex items-center gap-1.5 font-semibold text-slate-700">
-                          <User size={13} />
-                          {ticket.user?.name || "Unknown User"}
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                      <div className="space-y-0.5 text-xs text-muted">
+                        <p className="flex items-center gap-1.5 font-semibold text-ink">
+                          <User size={13} className="text-brand-500" />
+                          {ticketUser.name}
                         </p>
-                        {ticket.user?.email && (
-                          <p className="flex items-center gap-1.5 text-[11px]">
-                            <Mail size={12} />
-                            {ticket.user.email} · {createdLabel}
-                          </p>
-                        )}
+                        <p className="flex items-center gap-1.5 text-[11px]">
+                          {ticketUser.email && (
+                            <>
+                              <Mail size={12} />
+                              <span>{ticketUser.email} ·</span>
+                            </>
+                          )}
+                          <span>{createdLabel}</span>
+                        </p>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => openTicketModal(ticket)}
-                        className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-brand-700"
+                        className="cursor-pointer rounded-xl bg-brand-500 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600"
                       >
                         {ticket.adminReply
                           ? "Edit Reply / Status"
@@ -355,91 +416,118 @@ const AdminSupport = () => {
             </div>
           )}
         </section>
-      </div>
 
-      {/* Reply & Status Modal */}
-      {selectedTicket && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/50 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-brand-600">
-                  {selectedTicket.category}
-                </span>
-                <h2 className="mt-1 text-lg font-extrabold text-ink-900">
-                  {selectedTicket.subject}
-                </h2>
-              </div>
+        {/* Reply Modal */}
+        {selectedTicket && (
+          <div
+            onClick={closeTicketModal}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/65 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-2xl border border-line bg-surface p-6 shadow-2xl shadow-navy-950/20 dark:shadow-navy-950/70"
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-brand-500 dark:text-brand-400">
+                    {selectedTicket.category || "General"}
+                  </span>
+                  <h2 className="mt-1 text-lg font-extrabold text-ink">
+                    {selectedTicket.subject}
+                  </h2>
+                  {modalUser && (
+                    <p className="mt-1 text-xs text-muted">
+                      From:{" "}
+                      <span className="font-semibold text-ink">
+                        {modalUser.name}
+                      </span>
+                      {modalUser.email ? ` (${modalUser.email})` : ""}
+                    </p>
+                  )}
+                </div>
 
-              <button
-                type="button"
-                onClick={closeTicketModal}
-                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700">
-              {selectedTicket.message}
-            </div>
-
-            <form onSubmit={handleSaveTicketUpdate} className="mt-4 space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                  Ticket Status
-                </label>
-                <select
-                  value={nextStatus}
-                  onChange={(e) => setNextStatus(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:bg-white"
-                >
-                  <option value="open">Open</option>
-                  <option value="in_review">In Review</option>
-                  <option value="resolved">Resolved</option>
-                  <option value="closed">Closed</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                  Admin Reply
-                </label>
-                <textarea
-                  rows={4}
-                  maxLength={1000}
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  placeholder="User ko apna response likhein..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:bg-white"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
                 <button
                   type="button"
                   onClick={closeTicketModal}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+                  className="cursor-pointer rounded-lg p-1.5 text-muted transition hover:bg-surface-alt hover:text-ink"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingReply}
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-brand-700 disabled:opacity-50"
-                >
-                  <Send size={14} />
-                  {savingReply ? "Saving..." : "Save Update"}
+                  <X size={20} />
                 </button>
               </div>
-            </form>
+
+              <div className="mt-4 rounded-xl border border-line/60 bg-surface-alt p-3.5 text-xs leading-relaxed text-ink/90">
+                {selectedTicket.message}
+              </div>
+
+              <form
+                onSubmit={handleSaveTicketUpdate}
+                className="mt-4 space-y-4"
+              >
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-ink">
+                    Ticket Status
+                  </label>
+                  <select
+                    value={nextStatus}
+                    onChange={(e) => setNextStatus(e.target.value)}
+                    className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
+                  >
+                    <option value="open" className="bg-surface text-ink">
+                      Open
+                    </option>
+                    <option value="in_review" className="bg-surface text-ink">
+                      In Review
+                    </option>
+                    <option value="resolved" className="bg-surface text-ink">
+                      Resolved
+                    </option>
+                    <option value="closed" className="bg-surface text-ink">
+                      Closed
+                    </option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-ink">
+                    Admin Reply
+                  </label>
+                  <textarea
+                    rows={4}
+                    maxLength={1000}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder="User ko apna response likhein..."
+                    className="w-full rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
+                  />
+                  <p className="mt-1 text-right text-[11px] text-muted">
+                    {replyText.length}/1000
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+                  <button
+                    type="button"
+                    onClick={closeTicketModal}
+                    className="cursor-pointer rounded-xl border border-line bg-surface-alt px-4 py-2 text-sm font-semibold text-ink transition hover:border-brand-500/40 hover:text-brand-500"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingReply}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand-500 px-5 py-2 text-sm font-bold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Send size={14} />
+                    {savingReply ? "Saving..." : "Save Update"}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </AdminLayout>
   );
 };

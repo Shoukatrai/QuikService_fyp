@@ -8,10 +8,10 @@ export default function SectionHeading({
     <div className="mx-auto max-w-2xl text-center">
       {eyebrow && (
         <span
-          className={`inline-block rounded-full px-3.5 py-1.5 text-sm font-bold transition-colors duration-300 ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors duration-300 sm:text-sm ${
             light
-              ? "bg-white/10 text-brand-400 ring-1 ring-white/15"
-              : "bg-brand-50 text-brand-700 ring-1 ring-brand-600/20 dark:bg-brand-900/30 dark:text-brand-400 dark:ring-brand-500/30"
+              ? "border border-white/20 bg-white/10 text-white backdrop-blur-sm"
+              : "border border-brand-500/35 bg-surface text-brand-500 shadow-sm dark:text-brand-300"
           }`}
         >
           {eyebrow}
@@ -20,7 +20,7 @@ export default function SectionHeading({
 
       <h2
         className={`mt-4 text-3xl font-extrabold tracking-tight transition-colors duration-300 sm:text-4xl ${
-          light ? "text-white" : "text-ink-900 dark:text-white"
+          light ? "text-white" : "text-ink"
         }`}
       >
         {title}
@@ -28,8 +28,8 @@ export default function SectionHeading({
 
       {subtitle && (
         <p
-          className={`mt-3 text-lg transition-colors duration-300 ${
-            light ? "text-slate-300" : "text-slate-600 dark:text-slate-400"
+          className={`mt-3 text-base leading-relaxed transition-colors duration-300 sm:text-lg ${
+            light ? "text-white/85" : "text-muted"
           }`}
         >
           {subtitle}

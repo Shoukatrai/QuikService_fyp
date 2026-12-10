@@ -29,7 +29,10 @@ const userSchema = new mongoose.Schema(
       minlength: 8,
       select: false,
     },
-
+    address: {
+      type: String,
+      default: "",
+    },
     googleId: {
       type: String,
       unique: true,
@@ -84,10 +87,10 @@ const userSchema = new mongoose.Schema(
       default: "",
     },
 
-    primaryCategory: {
-      type: String,
+    category: {
+      type: [String],
       trim: true,
-      default: "",
+      default: [],
     },
 
     serviceArea: {

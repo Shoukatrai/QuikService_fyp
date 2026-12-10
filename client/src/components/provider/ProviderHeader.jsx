@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import Cookies from "js-cookie";
+import { useSelector } from "react-redux";
 import {
   Search,
   Bell,
@@ -12,17 +12,11 @@ import {
   LogOut,
   ShieldCheck,
   AlertTriangle,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { handleSignOut } from "../../utils/auth";
-
-function getStoredUser() {
-  try {
-    const raw = Cookies.get("user") || localStorage.getItem("user");
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
+import { useTheme } from "../../context/ThemeContext";
 
 function getInitials(name = "") {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -37,26 +31,13 @@ const ProviderHeader = ({
   searchQuery = "",
   onSearchChange,
 }) => {
-  const [user, setUser] = useState(() => propUser || getStoredUser());
   const [menuOpen, setMenuOpen] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [localSearch, setLocalSearch] = useState(searchQuery);
   const menuRef = useRef(null);
-
-  useEffect(() => {
-    if (propUser) {
-      setUser(propUser);
-      return;
-    }
-    const syncUser = () => setUser(getStoredUser());
-    syncUser();
-    window.addEventListener("storage", syncUser);
-    window.addEventListener("focus", syncUser);
-    return () => {
-      window.removeEventListener("storage", syncUser);
-      window.removeEventListener("focus", syncUser);
-    };
-  }, [propUser]);
+  const { isDark, toggleTheme } = useTheme();
+  const reduxUser = useSelector((state) => state?.user?.user);
+  const user = propUser || reduxUser;
 
   useEffect(() => {
     setImgError(false);
@@ -104,14 +85,14 @@ const ProviderHeader = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/80 backdrop-blur-xl transition-colors">
       <div className="flex h-[76px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Left */}
         <div className="flex flex-1 items-center gap-3">
           <button
             type="button"
             onClick={onMenuClick}
-            className="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-ink-900 transition hover:bg-brand-100 hover:text-brand-700 lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface-alt text-ink transition hover:border-brand-500 hover:text-brand-500 lg:hidden cursor-pointer"
             aria-label="Open sidebar"
           >
             <Menu size={21} />
@@ -120,7 +101,7 @@ const ProviderHeader = ({
           <div className="relative hidden w-full max-w-md sm:block">
             <Search
               size={19}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
             />
 
             <input
@@ -128,33 +109,44 @@ const ProviderHeader = ({
               value={searchValue}
               onChange={handleSearch}
               placeholder="Search bookings, customers..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-50"
+              className="w-full rounded-xl border border-line bg-surface-alt py-3 pl-11 pr-4 text-sm text-ink outline-none transition placeholder:text-muted focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/15"
             />
           </div>
         </div>
 
         {/* Right */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-2.5 sm:gap-4">
+          {/* Theme Toggle Button */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
+            title={`Switch to ${isDark ? "light" : "dark"} mode`}
+            className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface-alt text-ink transition-all hover:border-brand-500 hover:text-brand-500 cursor-pointer"
+          >
+            {isDark ? <Sun size={19} /> : <Moon size={19} />}
+          </button>
+
+          {/* Notifications */}
           <button
             type="button"
             aria-label="Notifications"
-            className="relative grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+            className="relative grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface-alt text-muted transition hover:border-brand-500 hover:text-brand-500 cursor-pointer"
           >
             <Bell size={20} />
 
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent-500 ring-2 ring-white" />
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-brand-500 ring-2 ring-surface" />
           </button>
 
-          <div className="hidden h-9 w-px bg-slate-200 sm:block" />
+          <div className="hidden h-9 w-px bg-line sm:block" />
 
-          {/* Seller / Provider Profile & Menu */}
           <div className="relative" ref={menuRef}>
             <button
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-expanded={menuOpen}
               aria-label="Provider profile menu"
-              className="flex items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-slate-50"
+              className="flex items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-surface-alt cursor-pointer"
             >
               {/* Avatar / Profile Icon */}
               {user?.avatar && !imgError ? (
@@ -162,7 +154,7 @@ const ProviderHeader = ({
                   src={user.avatar}
                   alt={displayName}
                   onError={() => setImgError(true)}
-                  className="h-10 w-10 rounded-xl object-cover ring-2 ring-brand-500/20"
+                  className="h-10 w-10 rounded-xl object-cover ring-2 ring-brand-500/25"
                 />
               ) : initials ? (
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-xs font-extrabold text-white shadow-lg shadow-brand-600/20">
@@ -176,24 +168,24 @@ const ProviderHeader = ({
 
               <div className="hidden text-left sm:block">
                 <div className="flex items-center gap-2">
-                  <p className="max-w-[150px] truncate text-sm font-bold text-ink-900">
+                  <p className="max-w-[150px] truncate text-sm font-bold text-ink">
                     {displayName}
                   </p>
 
                   {isVerified ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-400">
                       <ShieldCheck size={11} />
                       Verified
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 ring-1 ring-amber-500/30 dark:text-amber-400">
                       <AlertTriangle size={11} />
                       Unverified
                     </span>
                   )}
                 </div>
 
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-muted">
                   {user?.email ||
                     (isVerified ? "Verified Provider" : "Verification Pending")}
                 </p>
@@ -201,7 +193,7 @@ const ProviderHeader = ({
 
               <ChevronDown
                 size={16}
-                className={`hidden text-slate-400 transition-transform sm:block ${
+                className={`hidden text-muted transition-transform sm:block ${
                   menuOpen ? "rotate-180" : ""
                 }`}
               />
@@ -209,44 +201,44 @@ const ProviderHeader = ({
 
             {/* Dropdown */}
             {menuOpen && (
-              <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                <div className="border-b border-slate-100 px-3 py-2.5">
+              <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-line bg-surface p-1.5 shadow-xl shadow-navy-950/10 dark:shadow-navy-950/60">
+                <div className="border-b border-line px-3 py-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-xs font-bold text-ink-900">
+                    <p className="truncate text-xs font-bold text-ink">
                       {displayName}
                     </p>
                     <span
                       className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         isVerified
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-amber-50 text-amber-700"
+                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                          : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
                       }`}
                     >
                       {isVerified ? "Verified" : "Unverified"}
                     </span>
                   </div>
                   {user?.email && (
-                    <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                    <p className="mt-0.5 truncate text-[11px] text-muted">
                       {user.email}
                     </p>
                   )}
                 </div>
 
                 <Link
-                  to="/seller/profile"
+                  to="/provider/profile"
                   onClick={() => setMenuOpen(false)}
-                  className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                  className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition hover:bg-surface-alt hover:text-brand-500"
                 >
-                  <UserRound size={15} className="text-brand-600" />
+                  <UserRound size={15} className="text-brand-500" />
                   Profile
                 </Link>
 
                 <Link
-                  to="/seller/settings"
+                  to="/provider/settings"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition hover:bg-surface-alt hover:text-brand-500"
                 >
-                  <Settings size={15} className="text-slate-500" />
+                  <Settings size={15} className="text-muted" />
                   Settings
                 </Link>
 
@@ -254,14 +246,14 @@ const ProviderHeader = ({
                   <Link
                     to="/provider/verification"
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-50"
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-amber-600 transition hover:bg-amber-500/15 dark:text-amber-400"
                   >
                     <ShieldCheck size={15} />
                     Complete Verification
                   </Link>
                 )}
 
-                <div className="my-1 border-t border-slate-100" />
+                <div className="my-1 border-t border-line" />
 
                 <button
                   type="button"
@@ -272,7 +264,7 @@ const ProviderHeader = ({
                       callApi: true,
                     });
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 transition hover:bg-rose-500/10 dark:text-rose-400 cursor-pointer"
                 >
                   <LogOut size={15} />
                   Sign Out

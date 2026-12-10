@@ -93,12 +93,20 @@ const bookingSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    isReviewed: {
+      type: Boolean,
+      default: false,
+    },
+    reviewId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Review",
+      default: null,
+    },
   },
   {
     timestamps: true,
   },
 );
-
 
 const Booking = mongoose.model("Booking", bookingSchema);
 

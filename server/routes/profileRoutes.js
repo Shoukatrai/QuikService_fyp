@@ -6,7 +6,6 @@ const router = express.Router();
 
 router.get("/profile", protect, getProfile);
 router.put("/profile", protect, updateProfile);
-router.patch("/profile", protect, updateProfile);
 
 router.get("/providers/profile", protect, getProfile);
 router.put("/providers/profile", protect, updateProfile);

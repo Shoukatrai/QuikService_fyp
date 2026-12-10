@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import "./index.css";
 import { Route, Routes } from "react-router-dom";
 import {
@@ -11,6 +11,7 @@ import {
   AdminVerification,
   BrowseServices,
   CustomerBookingDetails,
+  CustomerProfile,
   Dashboard,
   ForgotPassword,
   GetStarted,
@@ -23,6 +24,7 @@ import {
   ProviderAvailability,
   ProviderBookings,
   ProviderEarnings,
+  ProviderMessages,
   ProviderMyServices,
   ProviderProfile,
   ProviderReviews,
@@ -39,8 +41,42 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { ToastContainer } from "react-toastify";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import PublicRoute from "./components/auth/PublicRoute";
-
+import { useDispatch } from "react-redux";
+import Cookies from "js-cookie";
+import axios from "axios";
+import { setUser } from "./redux/slices/userSlice";
 const App = () => {
+  const API_URL = (
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api"
+  ).replace(/\/+$/, "");
+  const dispatch = useDispatch();
+  useEffect(() => {
+    const fetchCurrentUser = async () => {
+      const token = Cookies.get("token");
+      if (!token) return;
+
+      try {
+        const { data } = await axios.get(`${API_URL}/auth/me`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          withCredentials: true,
+        });
+
+        if (data?.user) {
+          dispatch(setUser(data.user));
+        }
+      } catch (error) {
+        if (error.response?.status === 401) {
+          dispatch(logoutUser());
+        } else {
+          console.error("App getMe error:", error);
+        }
+      }
+    };
+
+    fetchCurrentUser();
+  }, [dispatch]);
   return (
     <div>
       <ThemeProvider>
@@ -78,6 +114,7 @@ const App = () => {
             <Route path="/provider/jobs" element={<ProviderActiveJobs />} />
             <Route path="/provider/earnings" element={<ProviderEarnings />} />
             <Route path="/provider/reviews" element={<ProviderReviews />} />
+            <Route path="/provider/messages" element={<ProviderMessages />} />
             <Route
               path="/provider/verification"
               element={<ProviderVerification />}
@@ -101,6 +138,7 @@ const App = () => {
             <Route path="/customer/reviews" element={<MyReviews />} />
             <Route path="/customer/settings" element={<Settings />} />
             <Route path="/customer/services/:id" element={<ServiceDetails />} />
+            <Route path="/customer/profile" element={<CustomerProfile />} />
             <Route
               path="/customer/bookings/:id"
               element={<CustomerBookingDetails />}

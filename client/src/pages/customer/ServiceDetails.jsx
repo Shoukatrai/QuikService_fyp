@@ -362,13 +362,13 @@ export default function ServiceDetails() {
 
   return (
     <CustomerLayout>
-      <div className="min-h-screen bg-slate-50 pb-14 dark:bg-slate-950">
-        <div className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="min-h-screen bg-page pb-14 text-ink transition-colors">
+        <div className="border-b border-line bg-surface transition-colors">
           <div className="mx-auto flex max-w-7xl items-center px-4 py-4 sm:px-6 lg:px-8">
             <button
               type="button"
               onClick={() => navigate("/customer/services")}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-bold text-slate-700 transition hover:border-brand-500 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:text-brand-400"
+              className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface-alt px-3.5 py-2 text-sm font-bold text-ink transition hover:border-brand-500 hover:text-brand-500 cursor-pointer"
             >
               <ArrowLeft size={16} />
               Back to Services
@@ -380,24 +380,24 @@ export default function ServiceDetails() {
           {loading ? (
             <div className="grid grid-cols-1 gap-7 lg:grid-cols-3">
               <div className="space-y-5 lg:col-span-2">
-                <div className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
-                <div className="h-44 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
+                <div className="h-80 animate-pulse rounded-2xl border border-line bg-surface" />
+                <div className="h-44 animate-pulse rounded-2xl border border-line bg-surface" />
               </div>
-              <div className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
+              <div className="h-72 animate-pulse rounded-2xl border border-line bg-surface" />
             </div>
           ) : errorMsg || !service ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-slate-900">
-              <h2 className="text-xl font-extrabold text-ink-900 dark:text-white">
+            <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-16 text-center">
+              <h2 className="text-xl font-extrabold text-ink">
                 Service Unavailable
               </h2>
-              <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
+              <p className="mx-auto mt-2 max-w-md text-sm text-muted">
                 {errorMsg ||
                   "We could not find the requested service. It may have been removed or is inactive."}
               </p>
               <button
                 type="button"
                 onClick={() => navigate("/customer/services")}
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-700"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-3 text-sm font-bold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 cursor-pointer"
               >
                 Browse All Services
               </button>
@@ -405,8 +405,9 @@ export default function ServiceDetails() {
           ) : (
             <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-3">
               <div className="space-y-6 lg:col-span-2">
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                  <div className="relative h-64 w-full bg-slate-100 dark:bg-slate-800 sm:h-80 md:h-96">
+                {/* Hero Service Card */}
+                <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition-colors">
+                  <div className="relative h-64 w-full bg-surface-alt sm:h-80 md:h-96">
                     {service.image && !imgError ? (
                       <img
                         src={service.image}
@@ -415,18 +416,18 @@ export default function ServiceDetails() {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
+                      <div className="flex h-full w-full items-center justify-center bg-brand-500/15 text-brand-500 dark:text-brand-300">
                         <Layers size={48} />
                       </div>
                     )}
 
                     <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-                      <span className="rounded-full bg-slate-950/75 px-3.5 py-1 text-xs font-bold text-white backdrop-blur-sm">
+                      <span className="rounded-full border border-line/60 bg-surface/90 px-3.5 py-1 text-xs font-bold text-ink shadow-sm backdrop-blur-md">
                         {service.category}
                       </span>
 
                       {service.featured && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-xs font-extrabold text-slate-900">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-brand-500 px-3 py-1 text-xs font-extrabold text-white shadow-md shadow-brand-600/30">
                           <Sparkles size={13} />
                           Featured
                         </span>
@@ -436,37 +437,34 @@ export default function ServiceDetails() {
 
                   <div className="p-5 sm:p-7">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                        <MapPin
-                          size={16}
-                          className="text-brand-600 dark:text-brand-400"
-                        />
+                      <div className="flex items-center gap-1.5 text-sm font-semibold text-muted">
+                        <MapPin size={16} className="text-brand-500" />
                         {service.location}
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-sm font-bold text-slate-800 dark:text-slate-200">
+                      <div className="flex items-center gap-1.5 text-sm font-bold text-ink">
                         <Star size={16} fill="#fbbf24" stroke="#fbbf24" />
                         {service.rating > 0 ? service.rating.toFixed(1) : "New"}
                         {service.reviews > 0 && (
-                          <span className="font-normal text-slate-400">
+                          <span className="font-normal text-muted">
                             ({service.reviews} reviews)
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink-900 dark:text-white sm:text-3xl">
+                    <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
                       {service.title}
                     </h1>
 
                     <div className="mt-4 flex flex-wrap items-center gap-3">
-                      <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                        <UserCheck size={15} className="text-brand-600" />
+                      <span className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-alt px-3 py-1.5 text-xs font-bold text-ink">
+                        <UserCheck size={15} className="text-brand-500" />
                         {service.provider}
                       </span>
 
                       {service.verified && (
-                        <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+                        <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-400">
                           <ShieldCheck size={15} />
                           Verified Provider
                         </span>
@@ -475,30 +473,32 @@ export default function ServiceDetails() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-7">
-                  <h2 className="text-lg font-extrabold text-ink-900 dark:text-white">
+                {/* About Service Card */}
+                <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-colors sm:p-7">
+                  <h2 className="text-lg font-extrabold text-ink">
                     About This Service
                   </h2>
-                  <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-slate-300 sm:text-base">
+                  <p className="mt-3 whitespace-pre-line text-sm leading-7 text-ink/90 sm:text-base">
                     {service.description}
                   </p>
                 </div>
               </div>
 
+              {/* Sticky Booking Sidebar */}
               <aside className="lg:sticky lg:top-24">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-colors sm:p-6">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                     Starting Price
                   </p>
-                  <p className="mt-1 text-3xl font-extrabold text-brand-700 dark:text-brand-400">
+                  <p className="mt-1 text-3xl font-extrabold text-brand-600 dark:text-brand-400">
                     {formatPrice(service.price)}
                   </p>
 
-                  <div className="mt-5 space-y-3 border-t border-slate-100 pt-5 dark:border-slate-800">
+                  <div className="mt-5 space-y-3 border-t border-line pt-5">
                     <button
                       type="button"
                       onClick={() => setIsBookingModalOpen(true)}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-brand-700"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-600 cursor-pointer"
                     >
                       <CalendarCheck size={18} />
                       Book Service
@@ -507,7 +507,7 @@ export default function ServiceDetails() {
                     <button
                       type="button"
                       onClick={handleChatProvider}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-brand-500 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:text-brand-400"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-surface-alt px-5 py-3 text-sm font-bold text-ink transition hover:border-brand-500 hover:text-brand-500 cursor-pointer"
                     >
                       <MessageSquare size={17} />
                       Message Provider

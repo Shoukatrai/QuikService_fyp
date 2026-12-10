@@ -20,6 +20,7 @@ import {
   ChevronDown,
   ShieldCheck,
   Layers,
+  Clock,
 } from "lucide-react";
 
 import CustomerLayout from "../../components/customer/CustomerLayout";
@@ -56,12 +57,14 @@ function normalizeService(item, idx = 0) {
     providerObj?.name ||
     (typeof item.provider === "string" ? item.provider : "Verified Provider");
 
-  const isVerified =
-    typeof item.verified === "boolean"
-      ? item.verified
-      : typeof item.isVerified === "boolean"
-        ? item.isVerified
-        : Boolean(providerObj?.isVerified);
+  const hasProviderVerification =
+    typeof item.verified === "boolean" ||
+    typeof item.isVerified === "boolean" ||
+    typeof providerObj?.isVerified === "boolean";
+
+  const isVerified = hasProviderVerification
+    ? Boolean(item.verified ?? item.isVerified ?? providerObj?.isVerified)
+    : true; // Agar backend ne providerId populate nahi kiya toh service hide na ho
 
   return {
     id: item._id || item.id || `SRV-${idx + 1}`,
@@ -69,9 +72,16 @@ function normalizeService(item, idx = 0) {
     category: item.category || "General",
     provider: providerName,
     rating: Number(item.rating ?? item.averageRating ?? 0) || 0,
-    reviews: Number(item.reviews ?? item.reviewCount ?? 0) || 0,
+    reviews:
+      Number(item.numReviews ?? item.reviews ?? item.reviewCount ?? 0) || 0,
     price: Number(item.price ?? item.startingPrice ?? 0) || 0,
-    location: item.location || item.city || providerObj?.city || "Karachi",
+    duration: item.duration || "1–2 hrs",
+    location:
+      item.location ||
+      item.city ||
+      providerObj?.serviceArea ||
+      providerObj?.city ||
+      "Karachi",
     image: item.image || item.imageUrl || item.thumbnail || "",
     description: item.description || "",
     featured: Boolean(item.featured ?? item.isFeatured),
@@ -132,7 +142,7 @@ function ServiceCard({ service, isFavorite, onFavorite, onViewDetails }) {
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400">
             <MapPin size={14} className="text-brand-600 dark:text-brand-400" />
-            {service.location}
+            <span className="truncate">{service.location}</span>
           </div>
 
           <div className="flex shrink-0 items-center gap-1 text-sm font-bold text-slate-800 dark:text-slate-200">
@@ -150,6 +160,13 @@ function ServiceCard({ service, isFavorite, onFavorite, onViewDetails }) {
           {service.title}
         </h3>
 
+        {service.duration && (
+          <div className="mt-1 flex items-center gap-1 text-xs font-medium text-slate-400">
+            <Clock size={12} />
+            <span>{service.duration}</span>
+          </div>
+        )}
+
         <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-6 text-slate-500 dark:text-slate-400">
           {service.description || "No description provided."}
         </p>
@@ -162,10 +179,12 @@ function ServiceCard({ service, isFavorite, onFavorite, onViewDetails }) {
             </p>
           </div>
 
-          <span className="flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-            <ShieldCheck size={15} />
-            Verified
-          </span>
+          {service.verified && (
+            <span className="flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+              <ShieldCheck size={15} />
+              Verified
+            </span>
+          )}
         </div>
 
         <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
@@ -198,79 +217,103 @@ export default function BrowseServices() {
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
 
   const [servicesArray, setServicesArray] = useState([]);
-  const [isLoadingServices, setIsLoadingServices] = useState(false);
+  const [isLoadingServices, setIsLoadingServices] = useState(true);
 
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("recommended");
   const [favorites, setFavorites] = useState([]);
 
-  const loadCategoriesThenServices = useCallback(async () => {
+  const loadCategoriesAndServices = useCallback(async () => {
     setIsLoadingCategories(true);
-    setIsLoadingServices(false);
+    setIsLoadingServices(true);
 
     const token = Cookies.get("token");
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
-    try {
-      const catRes = await axios.get(`${API_URL}/categories/get`, { headers });
-      console.log("Categories response:", catRes.data);
+    const [catResult, srvResult] = await Promise.allSettled([
+      axios.get(`${API_URL}/categories/all`, { headers }),
+      axios.get(`${API_URL}/services/all`, { headers }),
+    ]);
 
-      const rawCats = Array.isArray(catRes.data?.categories)
-        ? catRes.data.categories
-        : [];
+    let activeServices = [];
+    if (srvResult.status === "fulfilled") {
+      const rawList =
+        srvResult.value.data?.services ||
+        srvResult.value.data?.data ||
+        (Array.isArray(srvResult.value.data) ? srvResult.value.data : []);
 
-      const mappedCats = [
-        { name: "All Services", icon: Sparkles, value: "All" },
-        ...rawCats.map((cat) => {
-          const label = cat.name || cat.title || "Category";
-          return {
+      if (Array.isArray(rawList)) {
+        activeServices = rawList
+          .map((item, idx) => normalizeService(item, idx))
+          .filter((srv) => srv.isActive !== false && srv.verified);
+      }
+      setServicesArray(activeServices);
+    } else {
+      setServicesArray([]);
+      toast.error(
+        srvResult.reason?.response?.data?.message ||
+          "Failed to load services from server.",
+      );
+    }
+    setIsLoadingServices(false);
+
+    if (catResult.status === "fulfilled") {
+      const rawCats = Array.isArray(catResult.value.data?.categories)
+        ? catResult.value.data.categories
+        : Array.isArray(catResult.value.data)
+          ? catResult.value.data
+          : [];
+
+      const seen = new Set();
+      const dynamicCats = [];
+
+      rawCats.forEach((cat) => {
+        const label = String(cat.name || cat.title || "").trim();
+        if (!label) return;
+        const key = label.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        dynamicCats.push({
+          name: label,
+          value: label,
+          icon: getCategoryIcon(label),
+        });
+      });
+
+      // Agar /categories empty ho to services ki categories se pills bana lein
+      if (dynamicCats.length === 0) {
+        activeServices.forEach((srv) => {
+          const label = String(srv.category || "").trim();
+          if (!label) return;
+          const key = label.toLowerCase();
+          if (seen.has(key)) return;
+          seen.add(key);
+          dynamicCats.push({
             name: label,
             value: label,
             icon: getCategoryIcon(label),
-          };
-        }),
-      ];
-
-      setCategories(mappedCats);
-    } catch (err) {
-      console.error("Error fetching categories:", err);
-      setCategories([{ name: "All Services", icon: Sparkles, value: "All" }]);
-      toast.error(err.response?.data?.message || "Failed to load categories.");
-    } finally {
-      setIsLoadingCategories(false);
-    }
-
-    // 2. Uske baad services get karke array mein save karein (sirf verified providers)
-    setIsLoadingServices(true);
-    try {
-      const srvRes = await axios.get(`${API_URL}/services`, { headers });
-      const rawList =
-        srvRes.data?.services ||
-        srvRes.data?.data ||
-        (Array.isArray(srvRes.data) ? srvRes.data : []);
-
-      if (Array.isArray(rawList)) {
-        const verifiedOnlyServices = rawList
-          .map((item, idx) => normalizeService(item, idx))
-          .filter((srv) => srv.isActive !== false && srv.verified);
-        setServicesArray(verifiedOnlyServices);
-      } else {
-        setServicesArray([]);
+          });
+        });
       }
-    } catch (err) {
-      setServicesArray([]);
+
+      setCategories([
+        { name: "All Services", icon: Sparkles, value: "All" },
+        ...dynamicCats,
+      ]);
+    } else {
+      setCategories([{ name: "All Services", icon: Sparkles, value: "All" }]);
       toast.error(
-        err.response?.data?.message || "Failed to load services from server.",
+        catResult.reason?.response?.data?.message ||
+          "Failed to load categories.",
       );
-    } finally {
-      setIsLoadingServices(false);
     }
+    setIsLoadingCategories(false);
   }, []);
 
   useEffect(() => {
-    loadCategoriesThenServices();
-  }, [loadCategoriesThenServices]);
+    loadCategoriesAndServices();
+  }, [loadCategoriesAndServices]);
 
   const toggleFavorite = (id) => {
     setFavorites((prev) =>
@@ -284,7 +327,6 @@ export default function BrowseServices() {
     setSortBy("recommended");
   };
 
-  // Saved array par search + category filter + sort
   const filteredServices = useMemo(() => {
     const query = search.toLowerCase().trim();
 
@@ -325,47 +367,47 @@ export default function BrowseServices() {
 
   return (
     <CustomerLayout>
-      <div className="min-h-screen bg-slate-50 pb-12 dark:bg-slate-950">
+      <div className="min-h-screen bg-page pb-12 text-ink transition-colors">
         {/* Header + Search */}
-        <section className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <section className="border-b border-line bg-surface transition-colors">
           <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-500 dark:text-brand-400">
                   <Sparkles size={14} />
                   Discover Services
                 </div>
 
-                <h1 className="text-2xl font-extrabold tracking-tight text-ink-900 dark:text-white sm:text-3xl">
+                <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
                   Find the right service
-                  <span className="text-brand-600 dark:text-brand-400">
+                  <span className="text-brand-500 dark:text-brand-400">
                     {" "}
                     for your home.
                   </span>
                 </h1>
 
-                <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+                <p className="mt-1.5 text-sm text-muted">
                   Browse verified professionals and book services easily.
                 </p>
               </div>
 
               {/* Search input */}
-              <div className="flex h-12 w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 transition focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/10 dark:border-slate-700 dark:bg-slate-800 lg:max-w-md">
-                <Search size={18} className="shrink-0 text-slate-400" />
+              <div className="flex h-12 w-full items-center gap-2 rounded-xl border border-line bg-surface-alt px-4 transition focus-within:border-brand-500 focus-within:bg-surface focus-within:ring-4 focus-within:ring-brand-500/15 lg:max-w-md">
+                <Search size={18} className="shrink-0 text-muted" />
 
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search services or providers..."
-                  className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
                 />
 
                 {search && (
                   <button
                     type="button"
                     onClick={() => setSearch("")}
-                    className="text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                    className="text-muted transition hover:text-ink cursor-pointer"
                     aria-label="Clear search"
                   >
                     <X size={16} />
@@ -380,11 +422,11 @@ export default function BrowseServices() {
           {/* Categories */}
           <section className="mb-7">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-extrabold text-ink-900 dark:text-white">
+              <h2 className="text-sm font-extrabold text-ink">
                 Browse Categories
               </h2>
 
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-muted">
                 {Math.max(0, categories.length - 1)} categories
               </span>
             </div>
@@ -400,10 +442,10 @@ export default function BrowseServices() {
                     key={category.value}
                     type="button"
                     onClick={() => setActiveCategory(category.value)}
-                    className={`flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition ${
+                    className={`flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition cursor-pointer ${
                       isActive
-                        ? "border-brand-600 bg-brand-600 text-white shadow-md shadow-brand-600/15"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:text-brand-400"
+                        ? "border-brand-500 bg-brand-500 text-white shadow-md shadow-brand-600/20"
+                        : "border-line bg-surface text-muted hover:border-brand-500/50 hover:text-ink"
                     }`}
                   >
                     <Icon size={16} />
@@ -418,22 +460,20 @@ export default function BrowseServices() {
           <section>
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-lg font-extrabold text-ink-900 dark:text-white">
+                <h2 className="text-lg font-extrabold text-ink">
                   Available Services
                 </h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {isLoadingCategories ? (
-                    "Loading categories..."
-                  ) : isLoadingServices ? (
+                <p className="mt-1 text-sm text-muted">
+                  {isLoading ? (
                     "Loading services..."
                   ) : (
                     <>
                       Showing{" "}
-                      <span className="font-bold text-slate-800 dark:text-slate-200">
+                      <span className="font-bold text-ink">
                         {filteredServices.length}
                       </span>{" "}
                       of{" "}
-                      <span className="font-bold text-slate-800 dark:text-slate-200">
+                      <span className="font-bold text-ink">
                         {servicesArray.length}
                       </span>{" "}
                       services
@@ -445,7 +485,7 @@ export default function BrowseServices() {
               <div className="flex items-center gap-2">
                 <label
                   htmlFor="sort-services"
-                  className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400"
+                  className="shrink-0 text-xs font-semibold text-muted"
                 >
                   Sort by
                 </label>
@@ -455,17 +495,25 @@ export default function BrowseServices() {
                     id="sort-services"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
-                    className="h-10 w-full appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-9 text-sm font-semibold text-slate-700 outline-none transition focus:border-brand-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:w-48"
+                    className="h-10 w-full appearance-none rounded-xl border border-line bg-surface py-2 pl-3 pr-9 text-sm font-semibold text-ink outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 sm:w-48 cursor-pointer"
                   >
-                    <option value="recommended">Recommended</option>
-                    <option value="rating">Highest Rated</option>
-                    <option value="price-low">Price: Low to High</option>
-                    <option value="price-high">Price: High to Low</option>
+                    <option value="recommended" className="bg-surface text-ink">
+                      Recommended
+                    </option>
+                    <option value="rating" className="bg-surface text-ink">
+                      Highest Rated
+                    </option>
+                    <option value="price-low" className="bg-surface text-ink">
+                      Price: Low to High
+                    </option>
+                    <option value="price-high" className="bg-surface text-ink">
+                      Price: High to Low
+                    </option>
                   </select>
 
                   <ChevronDown
                     size={15}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
                   />
                 </div>
               </div>
@@ -473,7 +521,7 @@ export default function BrowseServices() {
 
             {(search || activeCategory !== "All") && (
               <div className="mb-5 flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-slate-400">
+                <span className="text-xs font-semibold text-muted">
                   Active:
                 </span>
 
@@ -481,7 +529,7 @@ export default function BrowseServices() {
                   <button
                     type="button"
                     onClick={() => setSearch("")}
-                    className="flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-400"
+                    className="flex items-center gap-1 rounded-full border border-brand-500/25 bg-brand-500/15 px-3 py-1.5 text-xs font-semibold text-brand-600 transition hover:bg-brand-500/25 dark:text-brand-300 cursor-pointer"
                   >
                     {search}
                     <X size={12} />
@@ -492,7 +540,7 @@ export default function BrowseServices() {
                   <button
                     type="button"
                     onClick={() => setActiveCategory("All")}
-                    className="flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-400"
+                    className="flex items-center gap-1 rounded-full border border-brand-500/25 bg-brand-500/15 px-3 py-1.5 text-xs font-semibold text-brand-600 transition hover:bg-brand-500/25 dark:text-brand-300 cursor-pointer"
                   >
                     {activeCategory}
                     <X size={12} />
@@ -502,7 +550,7 @@ export default function BrowseServices() {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="text-xs font-bold text-slate-500 underline underline-offset-2 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400"
+                  className="text-xs font-bold text-muted underline underline-offset-2 transition hover:text-brand-500 cursor-pointer"
                 >
                   Clear all
                 </button>
@@ -514,7 +562,7 @@ export default function BrowseServices() {
                 {[1, 2, 3].map((n) => (
                   <div
                     key={n}
-                    className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                    className="h-80 animate-pulse rounded-2xl border border-line bg-surface"
                   />
                 ))}
               </div>
@@ -531,16 +579,16 @@ export default function BrowseServices() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center dark:border-slate-700 dark:bg-slate-900">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+              <div className="rounded-2xl border border-dashed border-line bg-surface px-5 py-16 text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500/15 text-brand-500 dark:text-brand-300">
                   <Search size={25} />
                 </div>
 
-                <h3 className="mt-4 text-lg font-extrabold text-ink-900 dark:text-white">
+                <h3 className="mt-4 text-lg font-extrabold text-ink">
                   No services found
                 </h3>
 
-                <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">
+                <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">
                   {servicesArray.length === 0
                     ? "No verified provider services are available right now."
                     : "No services match your search or category filter."}
@@ -550,7 +598,7 @@ export default function BrowseServices() {
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-700"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-3 text-sm font-bold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 cursor-pointer"
                   >
                     <RotateCcw size={15} />
                     Reset Filters

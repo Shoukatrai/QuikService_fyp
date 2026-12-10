@@ -1,60 +1,81 @@
-
 @import "tailwindcss";
 
-/* QuikService Theme */
-@theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-
-  --color-accent-400: #fbbf24;
-  --color-accent-500: #f59e0b;
-
-  --color-ink-900: #0b1b3a;
-
-  --animate-float: float 6s ease-in-out infinite;
-
-  @keyframes float {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-10px);
-    }
-  }
-}
-
-/* Enable class-based dark mode */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Global Styles */
-body {
-  @apply bg-slate-50 text-ink-900 antialiased;
-  font-family: var(--font-sans);
+@theme {
+  /* Electric Purple Primary Scale */
+  --color-brand-50: #f5f0ff;
+  --color-brand-100: #ebe0ff;
+  --color-brand-200: #d6c2ff;
+  --color-brand-300: #b98aff; /* Secondary Lavender */
+  --color-brand-400: #a366ff;
+  --color-brand-500: #8b3dff; /* Primary Electric Purple */
+  --color-brand-600: #7828eb;
+  --color-brand-700: #6219cc;
+  --color-brand-800: #4d13a3;
+
+  /* Midnight Navy & Card Surfaces */
+  --color-navy-950: #080d24; /* Main Background */
+  --color-navy-900: #0d1430; /* Elevated / Sidebar */
+  --color-navy-800: #111a35; /* Cards */
+  --color-navy-700: #1b274d; /* Borders & Hover Surfaces */
 }
 
-/* Dark Mode Global Background */
-html.dark body {
-  @apply bg-slate-950 text-slate-100;
+/* Dynamic Semantic Tokens */
+@theme inline {
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-card);
+  --color-surface-alt: var(--bg-elevated);
+  --color-ink: var(--text-main);
+  --color-muted: var(--text-muted);
+  --color-line: var(--border-subtle);
 }
 
-/* Form Elements */
-button,
-input,
-select,
-textarea {
-  font: inherit;
+:root {
+  color-scheme: light;
+  --bg-page: #f5f7ff;
+  --bg-card: #ffffff;
+  --bg-elevated: #eef1fb;
+  --text-main: #080d24;
+  --text-muted: #5a6587;
+  --border-subtle: #dce2f5;
 }
 
-button {
-  cursor: pointer;
+.dark {
+  color-scheme: dark;
+  --bg-page: #080d24;
+  --bg-card: #111a35;
+  --bg-elevated: #0d1430;
+  --text-main: #f8faff;
+  --text-muted: #9aa6c9;
+  --border-subtle: #1e2a52;
 }
 
-/* Text Selection */
-::selection {
-  @apply bg-brand-100 text-brand-700;
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: "Inter", sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: "Inter", sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
 }

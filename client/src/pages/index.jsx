@@ -30,6 +30,8 @@ import ProviderSupport from "./provider/ProviderSupport";
 import AdminSettings from "./admin/AdminSettings";
 import AdminSupport from "./admin/AdminSupport";
 import AdminProfile from "../components/admin/AdminProfile";
+import CustomerProfile from "./customer/Profile";
+import ProviderMessages from "./provider/Messages";
 
 export {
   Home,
@@ -64,4 +66,6 @@ export {
   AdminSettings,
   AdminSupport,
   AdminProfile,
+  CustomerProfile,
+  ProviderMessages,
 };

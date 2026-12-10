@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -16,9 +16,20 @@ import {
 
 export default function Signup() {
   const navigate = useNavigate();
-  const [role, setRole] = useState("customer");
+  const [searchParams] = useSearchParams();
+  const initialRole =
+    searchParams.get("role") === "provider" ? "provider" : "customer";
+
+  const [role, setRole] = useState(initialRole);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [password, setPassword] = useState("");
+
+  useEffect(() => {
+    const queryRole = searchParams.get("role");
+    if (queryRole === "provider" || queryRole === "customer") {
+      setRole(queryRole);
+    }
+  }, [searchParams]);
 
   const {
     register,
@@ -96,31 +107,37 @@ export default function Signup() {
           Already have an account?{" "}
           <Link
             to="/login"
-            className="font-bold text-brand-600 hover:text-brand-700"
+            className="font-bold text-brand-500 transition-colors hover:text-brand-300 hover:underline"
           >
             Sign in
           </Link>
         </>
       }
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {/* Account Type */}
         <div>
-          <label className="mb-1.5 block text-xs font-bold text-ink-900">
+          <label className="mb-1.5 block text-xs font-bold text-ink">
             I want to join as
           </label>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => setRole("customer")}
-              className={`flex items-center gap-2 rounded-xl border p-2.5 text-left transition ${
+              className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all ${
                 role === "customer"
-                  ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500"
-                  : "border-slate-200 hover:border-brand-300"
+                  ? "border-brand-500 bg-brand-500/15 ring-1 ring-brand-500"
+                  : "border-line bg-surface-alt hover:border-brand-400/50"
               }`}
             >
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-100 text-brand-700">
+              <span
+                className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${
+                  role === "customer"
+                    ? "bg-brand-500 text-white"
+                    : "bg-brand-500/15 text-brand-400"
+                }`}
+              >
                 <Icon className="h-4 w-4">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                   <circle cx="12" cy="7" r="4" />
@@ -128,10 +145,10 @@ export default function Signup() {
               </span>
 
               <span>
-                <span className="block text-xs font-bold text-ink-900">
+                <span className="block text-xs font-bold text-ink">
                   Customer
                 </span>
-                <span className="block text-[10px] text-slate-500">
+                <span className="block text-[10px] text-muted">
                   Need a service
                 </span>
               </span>
@@ -140,13 +157,19 @@ export default function Signup() {
             <button
               type="button"
               onClick={() => setRole("provider")}
-              className={`flex items-center gap-2 rounded-xl border p-2.5 text-left transition ${
+              className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all ${
                 role === "provider"
-                  ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500"
-                  : "border-slate-200 hover:border-brand-300"
+                  ? "border-brand-500 bg-brand-500/15 ring-1 ring-brand-500"
+                  : "border-line bg-surface-alt hover:border-brand-400/50"
               }`}
             >
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-100 text-amber-700">
+              <span
+                className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${
+                  role === "provider"
+                    ? "bg-brand-500 text-white"
+                    : "bg-brand-500/15 text-brand-300"
+                }`}
+              >
                 <Icon className="h-4 w-4">
                   <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" />
                   <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01" />
@@ -154,10 +177,10 @@ export default function Signup() {
               </span>
 
               <span>
-                <span className="block text-xs font-bold text-ink-900">
+                <span className="block text-xs font-bold text-ink">
                   Provider
                 </span>
-                <span className="block text-[10px] text-slate-500">
+                <span className="block text-[10px] text-muted">
                   Offer services
                 </span>
               </span>
@@ -218,10 +241,10 @@ export default function Signup() {
           {password && (
             <div className="mt-1.5">
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-[10px] text-slate-500">
+                <span className="text-[10px] text-muted">
                   Password strength
                 </span>
-                <span className="text-[10px] font-semibold text-slate-600">
+                <span className="text-[10px] font-semibold text-ink">
                   {strengthLabel}
                 </span>
               </div>
@@ -230,14 +253,14 @@ export default function Signup() {
                 {[1, 2, 3, 4, 5].map((item) => (
                   <div
                     key={item}
-                    className={`h-1 flex-1 rounded-full ${
+                    className={`h-1 flex-1 rounded-full transition-colors ${
                       strength >= item
                         ? strength <= 2
-                          ? "bg-red-500"
+                          ? "bg-rose-500"
                           : strength <= 3
-                            ? "bg-amber-500"
+                            ? "bg-amber-400"
                             : "bg-brand-500"
-                        : "bg-slate-200"
+                        : "bg-line"
                     }`}
                   />
                 ))}
@@ -248,26 +271,26 @@ export default function Signup() {
 
         {/* Terms */}
         <div>
-          <label className="flex cursor-pointer items-start gap-2 text-xs text-slate-600">
+          <label className="flex cursor-pointer items-start gap-2 text-xs text-muted">
             <input
               type="checkbox"
               checked={acceptedTerms}
               onChange={(e) => setAcceptedTerms(e.target.checked)}
-              className="mt-0.5 h-3.5 w-3.5 accent-brand-600"
+              className="mt-0.5 h-3.5 w-3.5 rounded border-line bg-surface-alt accent-brand-500"
             />
 
             <span>
               I agree to the{" "}
               <Link
                 to="/terms"
-                className="font-semibold text-brand-600 hover:underline"
+                className="font-semibold text-brand-500 transition-colors hover:text-brand-300 hover:underline"
               >
                 Terms & Conditions
               </Link>{" "}
               and{" "}
               <Link
                 to="/privacy"
-                className="font-semibold text-brand-600 hover:underline"
+                className="font-semibold text-brand-500 transition-colors hover:text-brand-300 hover:underline"
               >
                 Privacy Policy
               </Link>
@@ -287,7 +310,7 @@ export default function Signup() {
 
         <OrDivider />
 
-        <GoogleButton/>
+        <GoogleButton />
       </form>
     </AuthLayout>
   );

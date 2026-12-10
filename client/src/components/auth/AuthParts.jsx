@@ -23,7 +23,7 @@ export const Icon = ({ children, className = "h-5 w-5" }) => (
 export function AuthLogo({ light = false }) {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/30">
+      <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-500/35">
         <svg
           viewBox="0 0 24 24"
           className="h-5 w-5"
@@ -33,16 +33,14 @@ export function AuthLogo({ light = false }) {
           <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" />
         </svg>
         <span
-          className={`absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-accent-500 ring-2 ${light ? "ring-ink-900" : "ring-white"}`}
+          className={`absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-brand-300 ring-2 ${
+            light ? "ring-surface" : "ring-page"
+          }`}
         />
       </span>
-      <span
-        className={`text-xl font-extrabold tracking-tight ${light ? "text-white" : "text-ink-900"}`}
-      >
+      <span className="text-xl font-extrabold tracking-tight text-ink">
         Quik
-        <span className={light ? "text-brand-500" : "text-brand-600"}>
-          Service
-        </span>
+        <span className="text-brand-500">Service</span>
       </span>
     </span>
   );
@@ -60,14 +58,14 @@ export function Field({
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between">
-        <label htmlFor={id} className="text-sm font-semibold text-ink-900">
+        <label htmlFor={id} className="text-xs font-bold text-ink sm:text-sm">
           {label}
         </label>
         {right}
       </div>
       <div className="relative">
         {icon && (
-          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">
             {icon}
           </span>
         )}
@@ -75,12 +73,12 @@ export function Field({
           id={id}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`w-full rounded-xl border bg-white py-3 text-base text-ink-900 placeholder:text-slate-400 transition focus:outline-none focus:ring-4 ${
+          className={`w-full rounded-xl border bg-surface-alt py-2.5 text-sm text-ink placeholder:text-muted/70 transition focus:bg-surface focus:outline-none focus:ring-4 sm:py-3 sm:text-base ${
             icon ? "pl-11" : "pl-4"
           } ${trailing ? "pr-12" : "pr-4"} ${
             error
-              ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-              : "border-slate-300 focus:border-brand-500 focus:ring-brand-100"
+              ? "border-rose-500 focus:border-rose-500 focus:ring-rose-500/20"
+              : "border-line focus:border-brand-500 focus:ring-brand-500/20"
           }`}
           {...inputProps}
         />
@@ -93,7 +91,7 @@ export function Field({
       {error && (
         <p
           id={`${id}-error`}
-          className="mt-1.5 text-sm font-medium text-red-600"
+          className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400"
         >
           {error}
         </p>
@@ -118,7 +116,7 @@ export function PasswordField(props) {
         <button
           type="button"
           onClick={() => setShow((s) => !s)}
-          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-ink-900"
+          className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface hover:text-ink cursor-pointer"
           aria-label={show ? "Hide password" : "Show password"}
         >
           <Icon className="h-5 w-5">
@@ -180,6 +178,7 @@ export function GoogleButton({
             navigate("/admin/dashboard");
             break;
           case "provider":
+          case "seller":
             navigate("/provider/dashboard");
             break;
           case "customer":
@@ -206,7 +205,7 @@ export function GoogleButton({
     <button
       type="button"
       onClick={() => loginWithGoogle()}
-      className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-ink-900 transition-all hover:border-slate-400 hover:bg-slate-50"
+      className="flex w-full items-center justify-center gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink shadow-sm transition-all hover:border-brand-500/50 hover:bg-surface-alt sm:py-3 sm:text-base cursor-pointer"
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
         <path
@@ -230,12 +229,13 @@ export function GoogleButton({
     </button>
   );
 }
+
 export function OrDivider() {
   return (
-    <div className="my-6 flex items-center gap-4 text-sm font-medium text-slate-400">
-      <span className="h-px flex-1 bg-slate-200" />
+    <div className="my-5 flex items-center gap-4 text-xs font-medium text-muted sm:text-sm">
+      <span className="h-px flex-1 bg-line" />
       or
-      <span className="h-px flex-1 bg-slate-200" />
+      <span className="h-px flex-1 bg-line" />
     </div>
   );
 }
@@ -245,7 +245,7 @@ export function SubmitButton({ loading, children }) {
     <button
       type="submit"
       disabled={loading}
-      className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-4 py-3.5 text-base font-bold text-ink-900 shadow-lg shadow-accent-500/40 transition-all hover:-translate-y-0.5 hover:bg-accent-400 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70"
+      className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-500 to-brand-400 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-brand-500/35 transition-all hover:-translate-y-0.5 hover:from-brand-600 hover:to-brand-500 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 sm:py-3.5 sm:text-base cursor-pointer"
     >
       {loading && (
         <svg

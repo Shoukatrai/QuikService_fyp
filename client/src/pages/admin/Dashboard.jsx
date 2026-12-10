@@ -1,4 +1,3 @@
-
 import {
   Users,
   BriefcaseBusiness,
@@ -86,16 +85,13 @@ const reviews = [
     provider: "Usman Ali",
     bookingId: "QS-1022",
     rating: 2,
-    comment:
-      "The customer reported inappropriate language during the service.",
-    aiReason:
-      "Potential abusive language detected. Human moderation required.",
+    comment: "The customer reported inappropriate language during the service.",
+    aiReason: "Potential abusive language detected. Human moderation required.",
     date: "Dec 02, 2026",
   },
 ];
 
 const AdminDashboard = () => {
-
   // Demo handlers: Connect these to admin APIs
   const handleApprove = (provider) => {
     alert(`Demo: ${provider.name} approval requested.`);
@@ -119,46 +115,40 @@ const AdminDashboard = () => {
 
   return (
     <AdminLayout>
-
       <div className="space-y-8">
-
         {/* Welcome Section */}
         <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-
           <div>
-            <p className="flex items-center gap-2 text-sm font-semibold text-brand-600">
+            <p className="flex items-center gap-2 text-sm font-semibold text-brand-500 dark:text-brand-400">
               <Activity size={16} />
               ADMINISTRATION PANEL
             </p>
 
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
               Admin Overview
             </h1>
 
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-muted">
               Monitor your marketplace and manage platform activities.
             </p>
           </div>
 
           <Link
             to="/admin/categories"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-ink-900 shadow-lg shadow-accent-500/25 transition-all hover:-translate-y-0.5 hover:bg-accent-400"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition-all hover:-translate-y-0.5 hover:bg-brand-600"
           >
             <Plus size={18} />
             Manage Categories
           </Link>
-
         </section>
 
         {/* Welcome Banner */}
-        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 p-6 shadow-xl shadow-brand-600/15 sm:p-8">
-
-          <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full border-[30px] border-white/10" />
-          <div className="absolute -bottom-24 right-36 h-52 w-52 rounded-full bg-white/5" />
+        <section className="relative overflow-hidden rounded-2xl border border-brand-400/20 bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 p-6 shadow-xl shadow-brand-600/20 dark:shadow-brand-500/15 sm:p-8">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border-[30px] border-white/10" />
+          <div className="pointer-events-none absolute -bottom-24 right-36 h-52 w-52 rounded-full bg-white/5" />
 
           <div className="relative z-10 max-w-xl">
-
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-xs">
               <ShieldAlert size={14} />
               Platform Control Center
             </span>
@@ -169,74 +159,61 @@ const AdminDashboard = () => {
               With Confidence.
             </h2>
 
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-brand-50">
-              Review provider applications, moderate suspicious
-              feedback and keep your service marketplace organized.
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-brand-100">
+              Review provider applications, moderate suspicious feedback and
+              keep your service marketplace organized.
             </p>
 
             <Link
               to="/admin/verification"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-brand-700 shadow-lg transition hover:-translate-y-0.5 hover:bg-brand-50"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-brand-700 shadow-lg shadow-navy-950/15 transition hover:-translate-y-0.5 hover:bg-brand-50"
             >
               Review Applications
               <ArrowRight size={17} />
             </Link>
-
           </div>
         </section>
 
         {/* Statistics */}
         <section>
-
           <div className="mb-5">
-            <h2 className="text-lg font-bold text-ink-900">
-              Platform Overview
-            </h2>
+            <h2 className="text-lg font-bold text-ink">Platform Overview</h2>
 
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-muted">
               Important marketplace statistics.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
             {stats.map((stat) => (
-              <AdminStatCard
-                key={stat.title}
-                {...stat}
-              />
+              <AdminStatCard key={stat.title} {...stat} />
             ))}
-
           </div>
         </section>
 
         {/* Provider Verification */}
         <section>
-
           <div className="mb-5 flex items-center justify-between gap-3">
-
             <div>
-              <h2 className="text-lg font-bold text-ink-900">
+              <h2 className="text-lg font-bold text-ink">
                 Provider Verification
               </h2>
 
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted">
                 Review new provider applications.
               </p>
             </div>
 
             <Link
               to="/admin/verification"
-              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-500"
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-500 transition hover:text-brand-400"
             >
               View All
               <ArrowRight size={16} />
             </Link>
-
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-
             {providers.map((provider) => (
               <VerificationCard
                 key={provider.id}
@@ -246,38 +223,30 @@ const AdminDashboard = () => {
                 onView={handleViewDocument}
               />
             ))}
-
           </div>
-
         </section>
 
         {/* AI Flagged Reviews */}
         <section>
-
           <div className="mb-5 flex items-center justify-between gap-3">
-
             <div>
-              <h2 className="text-lg font-bold text-ink-900">
-                AI Flagged Reviews
-              </h2>
+              <h2 className="text-lg font-bold text-ink">AI Flagged Reviews</h2>
 
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted">
                 Reviews requiring administrator inspection.
               </p>
             </div>
 
             <Link
               to="/admin/reviews"
-              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-500"
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-500 transition hover:text-brand-400"
             >
               View All
               <ArrowRight size={16} />
             </Link>
-
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-
             {reviews.map((review) => (
               <FlaggedReviewCard
                 key={review.id}
@@ -286,49 +255,37 @@ const AdminDashboard = () => {
                 onResolve={handleResolveReview}
               />
             ))}
-
           </div>
-
         </section>
 
         {/* Category Management */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-
+        <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-colors sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-
             <div className="flex items-center gap-4">
-
-              <div className="grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-600">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-brand-600 dark:text-brand-300">
                 <Layers size={24} />
               </div>
 
               <div>
-                <h2 className="font-bold text-ink-900">
-                  Service Categories
-                </h2>
+                <h2 className="font-bold text-ink">Service Categories</h2>
 
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-muted">
                   Create, update and manage marketplace categories.
                 </p>
               </div>
-
             </div>
 
             <Link
               to="/admin/categories"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/20 transition hover:bg-brand-700"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-brand-600/20 transition hover:bg-brand-600"
             >
               <Layers size={17} />
               Manage Categories
               <ArrowRight size={16} />
             </Link>
-
           </div>
-
         </section>
-
       </div>
-
     </AdminLayout>
   );
 };

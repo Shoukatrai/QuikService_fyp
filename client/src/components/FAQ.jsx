@@ -1,4 +1,3 @@
-
 import SectionHeading from "./SectionHeading.jsx";
 
 const FAQS = [
@@ -28,33 +27,31 @@ export default function FAQ() {
   return (
     <section
       id="faq"
-      className="scroll-mt-24 bg-slate-50 py-20 transition-colors duration-300 dark:bg-slate-950 sm:py-24"
+      className="relative scroll-mt-24 overflow-hidden bg-page py-12 text-ink transition-colors sm:py-16"
     >
+      <div className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute bottom-10 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-brand-500/15 blur-[130px]" />
+      </div>
+
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <SectionHeading eyebrow="FAQ" title="Questions? We’ve got answers" />
 
-        {/* Section Heading */}
-        <SectionHeading
-          eyebrow="FAQ"
-          title="Questions? We’ve got answers"
-        />
-
-        {/* FAQ Accordion */}
-        <div className="mt-12 space-y-3">
+        <div className="mt-12 space-y-3.5">
           {FAQS.map(([q, a]) => (
             <details
               key={q}
-              className="group rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition-all duration-300 open:shadow-lg open:ring-brand-600/30 dark:bg-slate-900 dark:ring-slate-700 dark:open:ring-brand-500/40"
+              className="group rounded-2xl border border-line bg-surface/90 p-5 shadow-lg shadow-navy-950/5 transition-all duration-300 hover:border-brand-500/40 open:border-brand-500/60 open:bg-surface-alt open:shadow-xl open:shadow-brand-500/10 dark:shadow-navy-950/40"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-ink-900 transition-colors dark:text-white [&::-webkit-details-marker]:hidden">
-                {q}
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-ink transition-colors sm:text-base [&::-webkit-details-marker]:hidden">
+                <span>{q}</span>
 
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700 transition-all duration-300 group-open:rotate-45 group-open:bg-brand-100 dark:bg-brand-900/30 dark:text-brand-400 dark:group-open:bg-brand-900/60">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-alt text-brand-500 transition-all duration-300 group-open:rotate-45 group-open:border-brand-500 group-open:bg-brand-500 group-open:text-white dark:text-brand-300 dark:group-open:text-white">
                   <svg
                     viewBox="0 0 24 24"
                     className="h-4 w-4"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="3"
+                    strokeWidth="2.8"
                     strokeLinecap="round"
                     aria-hidden="true"
                   >
@@ -63,7 +60,7 @@ export default function FAQ() {
                 </span>
               </summary>
 
-              <p className="mt-3 leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="mt-3.5 border-t border-line pt-3.5 text-sm leading-relaxed text-muted sm:text-base">
                 {a}
               </p>
             </details>

@@ -23,14 +23,19 @@ const COLS = [
 
 export default function Footer() {
   return (
-    <footer className="bg-ink-900 text-slate-300 transition-colors duration-300 dark:bg-black dark:text-slate-300">
+    <footer className="relative z-0 overflow-hidden border-t border-line bg-surface-alt text-muted transition-colors">
+      {/* Subtle Ambient Purple Glow */}
+      <div className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute left-1/2 top-0 h-64 w-96 -translate-x-1/2 rounded-full bg-brand-500/10 blur-[130px]" />
+      </div>
+
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
           {/* Brand */}
           <div>
-            <AuthLogo light />
+            <AuthLogo />
 
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-400">
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
               Trusted home services, on demand. Book verified local providers,
               track every milestone and chat in one place.
             </p>
@@ -39,7 +44,7 @@ export default function Footer() {
           {/* Footer Links */}
           {COLS.map((col) => (
             <div key={col.title}>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-white">
+              <h3 className="text-xs font-bold uppercase tracking-widest text-ink sm:text-sm">
                 {col.title}
               </h3>
 
@@ -49,14 +54,14 @@ export default function Footer() {
                     {l.to ? (
                       <Link
                         to={l.to}
-                        className="transition-colors duration-200 hover:text-brand-400"
+                        className="text-muted transition-colors duration-200 hover:text-brand-500 dark:hover:text-brand-300"
                       >
                         {l.label}
                       </Link>
                     ) : (
                       <a
                         href={l.href}
-                        className="transition-colors duration-200 hover:text-brand-400"
+                        className="text-muted transition-colors duration-200 hover:text-brand-500 dark:hover:text-brand-300"
                       >
                         {l.label}
                       </a>
@@ -69,10 +74,10 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-center text-sm text-slate-400 sm:flex-row sm:text-left">
+        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-line pt-6 text-center text-sm text-muted sm:flex-row sm:text-left">
           <p>© 2026 QuikService. All rights reserved.</p>
 
-          <p>
+          <p className="text-muted">
             Final Year Project · Department of Information Technology, SMIU
           </p>
         </div>

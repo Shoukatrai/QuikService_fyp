@@ -12,7 +12,8 @@ import {
   Zap,
   User,
 } from "lucide-react";
-import { handleSignOut } from "../../utils/auth";
+import { toast } from "react-toastify";
+import { useDispatch } from "react-redux";
 
 const navigation = [
   {
@@ -69,7 +70,16 @@ const navigation = [
 
 const CustomerSidebar = ({ isOpen, onClose }) => {
   const { pathname } = useLocation();
+  const dispatch = useDispatch()
+  const handleLogout = () => {
+    Cookies.remove("token", { path: "/" });
+    Cookies.remove("token");
 
+    dispatch(logoutUser());
+    onClose?.();
+    toast.info("Signed out successfully.");
+    navigate("/login", { replace: true });
+  };
   return (
     <>
       {/* Mobile Overlay */}
@@ -178,7 +188,7 @@ const CustomerSidebar = ({ isOpen, onClose }) => {
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-muted transition hover:bg-rose-500/10 hover:text-rose-500 cursor-pointer"
             onClick={() => {
               onClose?.();
-              handleSignOut(null, { redirectTo: "/login", callApi: true });
+              handleLogout();
             }}
           >
             <LogOut size={19} />

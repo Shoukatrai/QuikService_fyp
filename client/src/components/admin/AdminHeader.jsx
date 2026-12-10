@@ -16,15 +16,8 @@ import {
 } from "lucide-react";
 import { handleSignOut } from "../../utils/auth";
 import { useTheme } from "../../context/ThemeContext"; // Apne path ke mutabiq adjust karein
-
-function getStoredUser() {
-  try {
-    const raw = Cookies.get("user") || localStorage.getItem("user");
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
+import { useSelector } from "react-redux";
+import { logoutUser } from "../../redux/slices/userSlice";
 
 const AdminHeader = ({ onMenuClick, searchValue = "", onSearchChange }) => {
   const { isDark, toggleTheme } = useTheme();
@@ -35,24 +28,10 @@ const AdminHeader = ({ onMenuClick, searchValue = "", onSearchChange }) => {
 
   const menuRef = useRef(null);
   const notifRef = useRef(null);
-
+  const user = useSelector((state) => state?.user?.user);
   useEffect(() => {
     setLocalSearch(searchValue);
   }, [searchValue]);
-
-  useEffect(() => {
-    const syncUser = () => {
-      setAdminUser(getStoredUser());
-    };
-
-    syncUser();
-    window.addEventListener("storage", syncUser);
-    window.addEventListener("focus", syncUser);
-    return () => {
-      window.removeEventListener("storage", syncUser);
-      window.removeEventListener("focus", syncUser);
-    };
-  }, []);
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -74,6 +53,10 @@ const AdminHeader = ({ onMenuClick, searchValue = "", onSearchChange }) => {
     if (typeof onSearchChange === "function") {
       onSearchChange(val);
     }
+  };
+  const logout = () => {
+    Cookies.remove("token");
+    logoutUser();
   };
 
   const displayName = adminUser?.name || "Administrator";

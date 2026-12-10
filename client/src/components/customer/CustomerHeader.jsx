@@ -15,6 +15,7 @@ import {
 import { useTheme } from "../../context/ThemeContext";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
+import { toast } from "react-toastify";
 
 const API_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
@@ -77,17 +78,14 @@ const CustomerHeader = ({ onMenuClick }) => {
     );
   };
 
-  const handleLogout = async () => {
-    try {
-      await axios.post(`${API_URL}/auth/logout`, {}, { withCredentials: true });
-    } catch (error) {
-      console.error("Logout error:", error);
-    } finally {
-      setMenuOpen(false);
-      // Apne Redux auth slice ke logout action ke mutabiq adjust karein
-      dispatch({ type: "user/logout" });
-      navigate("/login");
-    }
+  const handleLogout = () => {
+    Cookies.remove("token", { path: "/" });
+    Cookies.remove("token");
+
+    dispatch(logoutUser());
+    onClose?.();
+    toast.info("Signed out successfully.");
+    navigate("/login", { replace: true });
   };
 
   const displayName = user?.name || "Customer";

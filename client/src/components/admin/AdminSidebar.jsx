@@ -12,7 +12,6 @@ import {
   X,
   User2,
 } from "lucide-react";
-import { handleSignOut } from "../../utils/auth";
 
 const navigation = [
   {
@@ -78,7 +77,15 @@ const navigation = [
 const AdminSidebar = ({ isOpen, onClose, badges = {} }) => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const handleLogout = () => {
+    Cookies.remove("token", { path: "/" });
+    Cookies.remove("token");
 
+    dispatch(logoutUser());
+    onClose?.();
+    toast.info("Signed out successfully.");
+    navigate("/login", { replace: true });
+  };
   return (
     <>
       {isOpen && (
@@ -208,7 +215,7 @@ const AdminSidebar = ({ isOpen, onClose, badges = {} }) => {
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-muted transition hover:bg-rose-500/10 hover:text-rose-500 cursor-pointer"
             onClick={() => {
               onClose?.();
-              handleSignOut(navigate, { redirectTo: "/login", callApi: true });
+              handleLogout();
             }}
           >
             <LogOut size={19} />

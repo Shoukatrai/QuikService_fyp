@@ -10,6 +10,8 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
+import { useDispatch, useSelector } from "react-redux";
+import { logoutUser } from "../redux/slices/userSlice";
 
 const NAV_LINKS = [
   { label: "Home", href: "#home" },
@@ -17,15 +19,6 @@ const NAV_LINKS = [
   { label: "How It Works", href: "#how-it-works" },
   { label: "Become a Provider", href: "#provider" },
 ];
-
-function getStoredUser() {
-  try {
-    const raw = Cookies.get("user") || localStorage.getItem("user");
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
 
 function getDashboardRoute(role) {
   switch (String(role || "").toLowerCase()) {
@@ -127,26 +120,14 @@ const Navbar = () => {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("#home");
-  const [user, setUser] = useState(() => getStoredUser());
 
   const profileMenuRef = useRef(null);
-
+  const user = useSelector((state) => state?.user?.user);
   const isLoggedIn = Boolean(
     user && (user._id || user.id || user.email || Cookies.get("token")),
   );
   const dashboardUrl = getDashboardRoute(user?.role);
   const profileUrl = getProfileRoute(user?.role);
-
-  useEffect(() => {
-    const syncUser = () => setUser(getStoredUser());
-    syncUser();
-    window.addEventListener("storage", syncUser);
-    window.addEventListener("focus", syncUser);
-    return () => {
-      window.removeEventListener("storage", syncUser);
-      window.removeEventListener("focus", syncUser);
-    };
-  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -196,13 +177,10 @@ const Navbar = () => {
     setActive(href);
     setOpen(false);
   };
-
+  const dispatch = useDispatch();
   const handleLogout = () => {
     Cookies.remove("token");
-    Cookies.remove("user");
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setUser(null);
+    dispatch(logoutUser());
     setProfileMenuOpen(false);
     setOpen(false);
     navigate("/login");

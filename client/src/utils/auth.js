@@ -1,41 +1,24 @@
 import Cookies from "js-cookie";
-import axios from "axios";
 import { toast } from "react-toastify";
+import store from "../redux/store";
+import { logoutUser } from "../redux/slices/userSlice";
 
-const API_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-
-export async function handleSignOut(
+export function handleSignOut(
   navigate,
-  { socket = null, redirectTo = "/login", callApi = false } = {},
+  { socket = null, redirectTo = "/login" } = {},
 ) {
-  const token = Cookies.get("token");
-
-  if (callApi && token) {
-    try {
-      await axios.post(
-        `${API_URL}/auth/logout`,
-        {},
-        {
-          headers: { Authorization: `Bearer ${token}` },
-          withCredentials: true,
-        },
-      );
-    } catch {}
-  }
-
   if (socket && typeof socket.disconnect === "function") {
-    socket.disconnect();
+    try {
+      socket.disconnect();
+    } catch {
+    }
   }
 
   Cookies.remove("token", { path: "/" });
-  Cookies.remove("user", { path: "/" });
-  Cookies.remove("role", { path: "/" });
+  Cookies.remove("token");
 
-  localStorage.removeItem("token");
-  localStorage.removeItem("user");
-  sessionStorage.removeItem("token");
-  sessionStorage.removeItem("user");
+
+  store.dispatch(logoutUser());
 
   toast.info("Signed out successfully.");
 

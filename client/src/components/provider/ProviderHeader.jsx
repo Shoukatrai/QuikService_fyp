@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { Link, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
 import {
   Search,
   Bell,
@@ -15,8 +15,8 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
-import { handleSignOut } from "../../utils/auth";
 import { useTheme } from "../../context/ThemeContext";
+import { logoutUser } from "../../redux/slices/userSlice";
 
 function getInitials(name = "") {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -82,6 +82,14 @@ const ProviderHeader = ({
     } else {
       setLocalSearch(val);
     }
+  };
+
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const handleSignOut = () => {
+    Cookies.remove("token");
+    dispatch(logoutUser());
+    navigate("/login");
   };
 
   return (
@@ -259,10 +267,7 @@ const ProviderHeader = ({
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
-                    handleSignOut(null, {
-                      redirectTo: "/login",
-                      callApi: true,
-                    });
+                    handleSignOut();
                   }}
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 transition hover:bg-rose-500/10 dark:text-rose-400 cursor-pointer"
                 >

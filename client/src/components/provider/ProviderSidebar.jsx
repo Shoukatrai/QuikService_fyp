@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import Cookies from "js-cookie";
 import { toast } from "react-toastify";
 import {
@@ -22,15 +22,24 @@ import {
   X,
   MessageCircle,
 } from "lucide-react";
-import { handleSignOut } from "../../utils/auth";
+import { logoutUser } from "../../redux/slices/userSlice";
 
-function getStoredUser() {
+function readStoredUser() {
   try {
-    const raw = Cookies.get("user") || localStorage.getItem("user");
-    return raw ? JSON.parse(raw) : null;
+    const rawCookie = Cookies.get("user");
+    if (rawCookie) return JSON.parse(rawCookie);
   } catch {
-    return null;
+    // Ignore malformed cookie JSON
   }
+
+  try {
+    const rawLocal = localStorage.getItem("user");
+    if (rawLocal) return JSON.parse(rawLocal);
+  } catch {
+    // Ignore malformed localStorage JSON
+  }
+
+  return null;
 }
 
 const navigation = [
@@ -127,11 +136,12 @@ const navigation = [
 const ProviderSidebar = ({ isOpen, onClose, user: propUser }) => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const [lockedPromptItem, setLockedPromptItem] = useState(null);
   const reduxUser = useSelector((state) => state?.user?.user);
 
   const user = useMemo(
-    () => propUser || reduxUser || getStoredUser(),
+    () => propUser || reduxUser || readStoredUser(),
     [propUser, reduxUser],
   );
 
@@ -152,6 +162,22 @@ const ProviderSidebar = ({ isOpen, onClose, user: propUser }) => {
     }
 
     onClose?.();
+  };
+
+  const handleSignOut = () => {
+    Cookies.remove("token", { path: "/" });
+    Cookies.remove("token");
+    Cookies.remove("user", { path: "/" });
+    Cookies.remove("user");
+
+    localStorage.removeItem("token");
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("user");
+
+    dispatch(logoutUser());
+    onClose?.();
+    toast.info("Signed out successfully.");
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -329,10 +355,7 @@ const ProviderSidebar = ({ isOpen, onClose, user: propUser }) => {
           <button
             type="button"
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-muted transition hover:bg-rose-500/10 hover:text-rose-500 cursor-pointer"
-            onClick={() => {
-              onClose?.();
-              handleSignOut(null, { redirectTo: "/login", callApi: true });
-            }}
+            onClick={handleSignOut}
           >
             <LogOut size={19} />
             Sign Out

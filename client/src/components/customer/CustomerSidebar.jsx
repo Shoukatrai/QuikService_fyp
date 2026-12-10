@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { useDispatch } from "react-redux";
-
+import Cookies from "js-cookie";
 const navigation = [
   {
     title: "MAIN MENU",
@@ -70,7 +70,7 @@ const navigation = [
 
 const CustomerSidebar = ({ isOpen, onClose }) => {
   const { pathname } = useLocation();
-  const dispatch = useDispatch()
+  const dispatch = useDispatch();
   const handleLogout = () => {
     Cookies.remove("token", { path: "/" });
     Cookies.remove("token");
